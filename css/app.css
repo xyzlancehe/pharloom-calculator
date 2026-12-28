@@ -611,6 +611,17 @@ html { scroll-padding-block-start: calc(var(--sticky-h) + var(--sp-3)); }
   .nav-stop img { width: 22px; height: 22px; object-fit: contain; transform-origin: 50% 100%; }
   .nav-stop:is(:hover, :focus-visible) { border-color: var(--filigree); }
 }
+/* Russian's words are longer: on a phone the stop's is set tighter, and on the narrowest it's the
+   rosaries alone (the word stays for a screen reader), so the row ends inside the screen. */
+@media (max-width: 479px) {
+  .nav-tabs:lang(ru) { gap: var(--sp-1) var(--sp-3); }
+  .nav-tabs > .nav-stop:lang(ru) { padding-inline: var(--sp-1); font-size: var(--fs-2xs); letter-spacing: 0; }
+  .ct-mid:lang(ru) { gap: var(--sp-3); }
+  .ct-fig2:lang(ru) span { letter-spacing: 0; }
+}
+@media (max-width: 379px) {
+  .nav-tabs > .nav-stop:lang(ru) { min-width: 44px; font-size: 0; }
+}
 /* The phone's fold (js/app.js, renderNav): the Build tab and the second rows only show there. */
 .nav-tools, .nav-sub { display: none; }
 
