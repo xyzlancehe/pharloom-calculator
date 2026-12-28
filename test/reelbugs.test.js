@@ -227,3 +227,14 @@ test("a save: a water's one-off has bitten only with its own row true, and an ol
 test("Scratch's rewards, by how many species he has", () => {
   assert.deepEqual(B.GIFTS.map((g) => g.n), [12, 22, 36, 60]);
 });
+
+// The generator writes text and code into the file: an edit made to the output alone is lost on the next run.
+test('js/reelbugs.js says what its generator writes', () => {
+  const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+  const gen = read('tools/gen-reelbugs.js'), out = read('js/reelbugs.js');
+  const { patch } = JSON.parse(read('kb/data/game/reelbugs.json'));
+  const [, header] = gen.match(/write\(OUT, `([\s\S]*?)`, 'reelbugs'/);
+  const [, code] = gen.match(/const code = `([\s\S]*?)`;/);
+  assert.ok(out.includes(header.replace('${RB.patch}', patch)), 'the header');
+  assert.ok(out.includes(code), 'the functions');
+});
