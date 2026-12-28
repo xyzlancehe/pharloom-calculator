@@ -1285,6 +1285,7 @@
     { id: 'es', tag: 'es', code: 'ES', name: 'Español', locale: 'es-ES', pct: ' %', live: true },   // ES: LANG_CURRENT
     { id: 'pt', tag: 'pt-BR', code: 'PT', name: 'Português (Brasil)', locale: 'pt-BR', pct: '%', packs: ['js/lang/pt-game.js', 'js/lang/pt.js'], live: true },   // PT: LANG_CURRENT
     { id: 'ru', tag: 'ru', code: 'RU', name: 'Русский', locale: 'ru-RU', pct: ' %', packs: ['js/lang/ru-game.js', 'js/lang/ru.js'], live: true },   // RU: LANG_CURRENT
+    { id: 'zh', tag: 'zh-CN', code: '中', name: '简体中文', locale: 'zh-CN', pct: '%', packs: ['js/lang/zh-game.js', 'js/lang/zh.js'], live: true },   // ZH: LANG_CURRENT
   ];
   const langOf = (id) => LANGS.find((l) => l.id === id);
   const speaks = (id) => !!langOf(id);
@@ -1317,7 +1318,9 @@
     const ks = key.split('+');
     if (ks.length === 1) return game[key];
     const parts = ks.filter((k) => game[k] != null).map((k) => game[k]);
-    return parts.length ? parts.join(' ') : undefined;
+    if (!parts.length) return undefined;
+    if (lang === 'zh' || lang === 'zh-tw') return parts.reduce((a, b) => (!a ? b : /^&/.test(b) ? a + ' ' + b : a + b), '');
+    return parts.join(' ');
   }
 
   /* Any { es, en } from the data or the engine: the active language's, then its pack by the

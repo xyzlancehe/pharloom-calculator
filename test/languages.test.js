@@ -47,7 +47,7 @@ test('every language has its own name, a locale and a percent sign; English and 
     assert.doesNotThrow(() => new Intl.NumberFormat(l.locale), `${l.id}: ${l.locale} is a locale`);
   }
   for (const l of I.LANGS.slice(0, 2)) assert.ok(!l.packs, `${l.id} carries its words in the files themselves`);
-  assert.deepEqual(MORE.map((l) => l.id), ['pt', 'ru'], 'Brazilian Portuguese and Russian come in packs');
+  assert.deepEqual(MORE.map((l) => l.id), ['pt', 'ru', 'zh'], 'Brazilian Portuguese, Russian and Simplified Chinese come in packs');
 });
 
 test('a browser\'s language picks only a language in the selector, by its base (pt-PT gets Brazil\'s)', () => {
@@ -127,6 +127,10 @@ test('pick() and t() find a pack\'s words, and English where it has none', () =>
   assert.equal(I.t('mapBell', { area: 'Campânula' }), 'Templo do Campanário de Campânula');
   assert.equal(I.t('ftWaves', { n: '1' }), '1 onda');
   assert.equal(I.t('ftWaves', { n: '2' }), '2 ondas');
+  I.setLang('zh');
+  const zh = packOf('zh');
+  assert.equal(I.pick(pin.name), zh.game[pin.name.key]);
+  assert.equal(I.locale(), 'zh-CN');
   I.setLang('en');
 });
 
