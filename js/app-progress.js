@@ -1288,11 +1288,13 @@
         const x = (done || skipped) && STEP_SAYS[s.id] ? STEP_SAYS[s.id](s) : null;
         body = `<div class="pg-rt-body">${done || skipped ? (x ? `<div class="pg-says">${saysHtml(x)}</div>` : '') : stepCard(r, s, g)}${cur && stale ? `<p class="pg-note is-warn">${esc(t('roadStale'))}</p>` : ''}${cur || guide ? routeParts(r, s, g) : ''}${ps.length && !one ? todoHtml(r, s, ps, g) : ''}</div>`;
       }
+      // The line under a step's title: why it's skipped, or where the Act begins by the Phantom's way.
+      const note = skipped ? t('roadBypassed', { phantom: foeName('phantom') }) : s.bellway ? t('roadBellway', { bellway: t('mapTube_city') }) : '';
       const li = `<li class="pg-rt-st${done ? ' is-done' : skipped ? ' is-skipped' : cur ? ' is-cur' : guide ? '' : ' is-later'}${beside.has(s.id) ? ' is-beside' : ''}"${cur ? ' aria-current="step"' : ''}>${diaHtml(r, s, g, done, `${t('pgPeekStep', { n: num(i + 1) })}: ${stepTitle(r, s)}`)}
           <h3 class="pg-rt-h"><button type="button" class="pg-rt-open" data-act="pgRoute" data-value="${key}" aria-expanded="${open}">
             <img class="pg-rt-art" src="${STEP_ART[s.id] || BOARD}" alt="" loading="lazy">
             <span class="pg-rt-t"><span class="pg-rt-k">${esc(t('pgPeekStep', { n: num(i + 1) }))}${cur ? `<em>${esc(t('pgHere'))}</em>` : ''}</span>
-              <span class="pg-rt-name">${esc(stepTitle(r, s))}</span>${skipped ? `<span class="pg-rt-sub">${esc(t('roadBypassed', { phantom: foeName('phantom') }))}</span>` : ''}</span>
+              <span class="pg-rt-name">${esc(stepTitle(r, s))}</span>${note ? `<span class="pg-rt-sub">${esc(note)}</span>` : ''}</span>
             <span class="pg-rt-n">${mark}</span><span class="disc-ring">${App.chevron(open)}</span></button></h3>${body}</li>`;
       // The other ways go just before the step they lead back to.
       return ways.filter((w) => w.joins === s.id).map((w) => wayHtml(r, w, g, guide)).join('') + li;

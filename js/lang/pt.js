@@ -825,6 +825,7 @@
       roadTwoWays: 'Dois caminhos para entrar',
       roadFromTo: 'De {from} até a Cidadela',
       roadCitadel: 'Entre na Cidadela',
+      roadBellway: 'Saindo da {bellway}, o Ato 2 começa na sala seguinte.',
       roadUnlock: 'Desbloqueie o desejo “{wish}”',
       roadRequired: 'Desejos obrigatórios',
       roadHalf: '½ ponto',

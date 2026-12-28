@@ -1087,6 +1087,7 @@
     roadTwoWays:    { es: 'Dos caminos', en: 'Two ways in' },
     roadFromTo:     { es: 'De {from} a la Ciudadela', en: 'From {from} to the Citadel' },
     roadCitadel:    { es: 'Entra en la Ciudadela', en: 'Walk into the Citadel' },
+    roadBellway:    { es: 'Desde la {bellway}, el Acto 2 empieza en la sala siguiente.', en: 'From the {bellway}, Act 2 begins in the next room.' },
     roadUnlock:     { es: 'Desbloquea el deseo «{wish}»', en: 'Unlock the wish "{wish}"' },
     roadRequired:   { es: 'Deseos obligatorios', en: 'Required wishes' },
     roadHalf:       { es: '½ punto', en: '½ point' },

@@ -1245,7 +1245,9 @@ Bellshrines and the Grand Gate to its own framed station, «Instead of steps 1 a
 Phantom», with an «or» between the threads and what it needs (the Needolin and the Cling Grip, ticked
 when held). Its thread is dotted until you hold both, dashed once it's open and lit once Phantom is
 defeated; the steps it skipped are then crossed out on a dotted thread and say «No longer needed:
-you defeated Phantom». Under its title, «Opens once you have both», or «Open now».
+you defeated Phantom». Under its title, «Opens once you have both», or «Open now». Phantom's lift comes
+up in the Grand Bellway, where the game is still in Act 1: until the Act changes, «Walk into the
+Citadel» says under its title «From the Grand Bellway, Act 2 begins in the next room».
 
 **What the game says of a step**: the objective as the game's pause menu «Tasks» titles it, with the
 picture the Tasks tab draws by it, its line («Grand Gate · Pharloom») and its description as the game

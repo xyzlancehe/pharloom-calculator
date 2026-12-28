@@ -78,6 +78,14 @@ test('Act 1: the Bellshrines, then the Grand Gate with the Last Judge; the Phant
   assert.equal(road.done, 2);
 });
 
+test('with the Phantom beaten and still in Act 1, the step into the Citadel says it comes up by the Grand Bellway', () => {
+  const bellway = (pd) => step(A.next(F.game({ silk: 0, ...pd })), 'citadel').bellway;
+  assert.equal(bellway({}), false);
+  assert.equal(bellway({ defeatedLastJudge: true }), false, "the Grand Gate's way alone says nothing of it");
+  assert.equal(bellway({ defeatedPhantom: true }), true);
+  assert.equal(bellway({ defeatedPhantom: true, defeatedLastJudge: true }), true);
+});
+
 // Restore_Points3/restoreData25 of the author's Steel Soul game (1.0.28891): Act 2, everything
 // for Act 3 but Pavo's talk. Its fields as game() reads them.
 const RP25 = {

@@ -819,6 +819,7 @@
       roadTwoWays: 'Два пути внутрь',
       roadFromTo: 'В Цитадель. Начало: {from}',
       roadCitadel: 'Войдите в Цитадель',
+      roadBellway: 'Если идти через станцию «{bellway}», Акт 2 начнётся в следующей комнате.',
       roadUnlock: 'Откройте желание «{wish}»',
       roadRequired: 'Обязательные желания',
       roadHalf: '½ очка',
