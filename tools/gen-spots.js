@@ -2474,6 +2474,16 @@ const JOURNAL = {}, JOURNAL_ACT3 = [];
      'duel'), but he stands under that room's «Normal World» (gating.json people; 13-Dec-2026). */
   if (((GATING.people || {}).library_09 || {}).GARMOND !== 'normal') fail('Library_09 no longer has Garmond before Act 3 only: his duel needs reading again');
   const DUEL = { NAME_GARMOND_ZAZA: { Library_09: [[1, 1]] } };
+  /* The other enemies the game makes at run time (journalHow) have no switch the extractor reads
+     either: one whose every mark is an Act 3 one (BOSSES, or EXTRAS for the Void Masses) is only
+     there in Act 3 (28-Dec-2026, with issue #356). The wiki agrees on each, and the four are named so
+     a change in either list is read again. */
+  const LATE = new Set(J.BOOK.filter((e) => {
+    if (!(SS.journalHow || {})[e.key]) return false;
+    const acts = [...BOSSES.filter((b) => (bookOf((b[4] || {}).of || b[0]) || {}).key === e.key).map((b) => b[3]), ...EXTRAS.filter((x) => x[4] && x[4].key === e.key).map((x) => x[1])];
+    return acts.length && acts.every((a) => a === 3);
+  }).map((e) => e.key));
+  for (const k of ['NAME_BLACK_THREAD_CORE', 'NAME_BLUE_ASSISTANT', 'NAME_GIANT_CENTIPEDE', 'NAME_TORMENTED_TROBBIO']) if (!LATE.has(k)) fail(`${k} isn't Act 3 only by its marks any more: read it again`);
   for (const e of J.BOOK) {
     const out = {};
     let before = false;
@@ -2485,7 +2495,7 @@ const JOURNAL = {}, JOURNAL_ACT3 = [];
         if (gs.some((g) => g.length === 2)) return 1;
         return [...new Set(gs.map((g) => gauntletOf(scene, g[2], g[3])))].sort();
       };
-      const pre = act3Only(scene) || MEMORY.test(scene) ? 0 : side(1);
+      const pre = act3Only(scene) || MEMORY.test(scene) || LATE.has(e.key) ? 0 : side(1);
       const late = hidden3.has(lower(scene)) ? 0 : side(3);
       if (pre) before = true;
       if (pre !== 1 || late !== 1) out[scene] = [pre, late];

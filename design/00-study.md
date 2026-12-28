@@ -2680,6 +2680,14 @@ sets activateGameObject active when its test passes and deactivateGameObject whe
   (40, the Coral Tower's, Lost Verdania's, the Abyss's, the Plasmified grubs'). The focus of an
   entry's rooms dims a room the game's Act lacks it in or only a won gauntlet brought it to, and each
   room's card says when it's there.
+  28 December 2026 (issue #356): two ways the Act was missed. Greymoor's Craw Jurors are switched by an
+  FSM of their parent object, not by a component the scan read: on only with blackThreadWorld and
+  CrowCourtInSession, which GameManager sets in Act 3 (StartAct3, TimePasses) and clears after
+  Crawfather; the Craws they replace, off just then, so in both Acts (`in_world_only`). And an enemy
+  made at run time has no switch at all: the Void Mass, the Bell Eater, Plasmified Zango and Tormented
+  Trobbio now take the Act of their own marks (`tools/gen-spots.js` LATE). Checked against every entry
+  the wiki puts in Act 3. Left: once Crawfather is beaten, Greymoor still shows its Craw Jurors in
+  their entry's rooms.
 - **Off the map.** A scene `js/rooms.js roomOf` can't place is given by the rooms that load it or name
   it (a loader, a door), through the ones in between: the Wingmoulds (entry 222, in the Red Memory)
   now have Tut_04, and `SS.sceneHosts` lists every such scene, so Hornet's cocoon in the Bell Eater's

@@ -41,6 +41,26 @@ test('each Journal room says when its enemies are there, from the game\'s switch
   assert.ok(SP.XY['journal:snitchfly:shadow_28']);
 });
 
+/* Issue #356: the Craw Jurors showed in Greymoor from Act 1. The game puts them there, in the Craws'
+   place, only in Act 3 while the Court of Craws is in session (an FSM of the room's: tools/
+   extract-journal-rooms.py in_world_only). And the enemies made at run time, which no switch dates. */
+test('what only Act 3 has says so: the jurors in every room, the Crawbell, and the bosses and Void Masses made at run time', () => {
+  for (const id of ['craw-juror', 'tallcraw-juror', 'squatcraw-juror', 'crawfather', 'void-mass', 'bell-eater', 'plasmified-zango', 'tormented-trobbio']) {
+    assert.ok(SP.JOURNAL_ACT3.includes(key(id)), id);
+    for (const [scene] of JR[key(id)]) assert.strictEqual(SP.JOURNAL[key(id)][scene][0], 0, `${id} ${scene}`);
+  }
+  assert.deepEqual(SP.JOURNAL[key('craw-juror')], { Greymoor_15b: [0, 1], Room_CrowCourt_02: [0, ['crawfather']], Greymoor_15: [0, 1] });
+  assert.strictEqual(SP.EXTRAS.find((x) => JSON.stringify(x[2]).includes('Pickup Crawbell'))[1], 3);
+  // The Craws are there before Act 3 and again once Crawfather is beaten.
+  for (const s of ['Greymoor_15b', 'Greymoor_15']) assert.ok(!(SP.JOURNAL[key('craw')] || {})[s], s);
+  // Every boss of Act 3 with an entry of its own, and no entry that's also met before.
+  for (const [foe, , , act] of SP.BOSSES) {
+    const e = J.BOOK.find((x) => x.id === foe);
+    if (e && act === 3) assert.ok(SP.JOURNAL_ACT3.includes(e.key), foe);
+  }
+  assert.ok(!SP.JOURNAL_ACT3.includes(key('trobbio')) && !SP.JOURNAL_ACT3.includes(key('moss-mother')));
+});
+
 test('the Wingmoulds and a cocoon off the map go to the room that loads their scene', () => {
   assert.deepEqual(JR.NAME_WHITE_PALACE_FLY.map(([s]) => s), ['Tut_04']);
   assert.deepEqual(SS.sceneHosts.memory_red, ['Tut_04']);
