@@ -75,6 +75,7 @@ the work up reads it first, then the step it's on.
 | 6o | The Linecaster's three lures: which one each reelbug bites, the one the save has on, a water's card by lure, the Map's Reelbugs switch by lure | **Built** (21 Dec; Albert chose 1A, 2A, 3A, 4A) | `147-lures-variants.html` (drawn, not kept) |
 | 6q | The way to one mark, from its card: the thread, the stations, what's shut, with no save | **Built** (22 Dec; Albert chose 1 A, 2 A, 3 A, 4 A, 5 B) | `152-way-to-variants.html` (drawn, not kept) |
 | 6r | A group's route: from its pin's focus, and the Map's thread with nothing of the 100% on | **Built** (22 Dec; Albert chose 1 B, 2 A, 3 A, 4 A) | `153-group-route-variants.html` (drawn, not kept) |
+| 6s | The Map's search with a save: what's done and who's nowhere now, each with its state | **Built** (28 Dec; Albert chose 1 A, 2 A, 3 A, 4 A) | `155-search-done-variants.html` (drawn, not kept) |
 | 5b | The game's achievements in Progress: where they live, the list, the secret ones, Speed Completion's 30 hours, shared.dat | **Built** (21 Dec; Albert chose 1A, 2A, 3A, 4A, 5A) | `149-achievements-variants.html` (drawn, not kept; the research in [`149-achievements-study.md`](149-achievements-study.md)) |
 
 ## Step 1 · The shell
@@ -3570,3 +3571,21 @@ Found building it: a creature of a gauntlet won or of another Act isn't in its r
 
 A list of one's own (things added from their cards, one more group) was drawn the same day with the game's map
 markers (`154-markers-variants.html`, not kept) and dropped by Albert: too confusing for who visits the site.
+
+## Step 6s · The search finds what's done and who isn't there
+
+A player (#355): with a save, «seth» found nothing. The search left out what's done and whoever is nowhere at
+the moment. Albert: that it finds them. `155-search-done-variants.html`, the real Map with a save: 1 · a row had or
+gone, **A** its picture with the map's tick or cross and the state in its small line, B words only, C under a «Completed» title; 2 · many done, **A** what's
+missing first, ten in all, B the done ones folded, C all, scrolling; 3 · someone who isn't there yet, picked, **A** the
+next place they come to and ‹ › the rest, B all their places, C the next alone; 4 · their card, **A** what brings them,
+B the state alone, C a sentence. Albert chose A in the four (28 December 2026).
+
+Built in `js/app-map.js` (`absentOf`, `findables`, `stateWord`): who's nowhere isn't on the Map's list, so no layer,
+count, route or chip knows of them. Where each comes next, in order, and when it's past is `LATER` in
+`tools/gen-people.js`, sourced row by row; who a game will never have is `NEVER`. The slot keeps `peoplePast`.
+Seth's Greymoor comes from the game's code (`GameManager.SethTravelCheck` and `TimePasses`): Nyleth beaten, and
+then another Old Heart or the Everbloom. Two things the page showed on a phone went with it: the field sits clear of the zoom's
+buttons with «Your run» among them, and the list takes the Map's width.
+Found building it: spots in Act 3 rooms shown before Act 3 (Gilly's three, Garmond's fights, the Snail Shamans, the
+Green Prince's Verdania, Mister Mushroom), so any spot in an Act 3 room (`js/spots.js` ROOM_ACT) now waits for it.

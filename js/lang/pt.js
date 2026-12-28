@@ -456,6 +456,7 @@
       mapAltShortcutOpen: 'Este inimigo ({foe}) muda de lugar: fica aqui depois que o atalho do alçapão for aberto; até lá, em outra sala.',
       mapNotDone: 'Ainda não feito',
       mapLost: 'Não está mais lá',
+      mapNotYet: 'Ainda não está lá',
       mapLostAct3: 'O jogo o remove quando começa o Ato 3.',
       mapLostArena: 'Só se luta em uma das duas arenas, e você lutou contra {name}.',
       mapLostCell: 'A cela de {npc} some quando você chega a {a} ou {b}, ou vence {boss}: ele sai sozinho.',

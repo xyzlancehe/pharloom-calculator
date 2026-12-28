@@ -19,6 +19,10 @@
              (js/spots.js VENDORS: shakra, her 17 spots; jubilana, her 3; pebb, mort,
              mottled-skarr, frey) and the traders (TRADE: couriers); the Forge Daughter,
              Grindle, the Moss Druid and Creige are always there
+     LATER   { id: [[scene, past?]] }: where someone (a person's id or a vendor's) who's nowhere now
+             comes next, in the game's order; past, the check that says not any more (all past:
+             gone for good). js/savefile.js peoplePast says which are, and the Map's search uses it
+     NEVER   { id: check }: who this game will never have, once it holds (peoplePast keeps their id)
      GIVERS  { npc id: 'people/<id>' | null }: the figure of who gives a thing of the 100%
              (js/spots.js PEOPLE), drawn with the herald on it; null: the herald alone
      VARS    the playerData fields those rules read (js/savefile.js keeps them, peopleVars) */
@@ -430,7 +434,8 @@
         ['CaravanTroupeLocation', 2, 'coral_judge_arena'],
         ['CaravanTroupeLocation', 3, 'aqueduct_05_caravan'],
       ],
-      here: { greymoor_24: ['not', ['flag', 'blackThreadWorld']] },
+      act3: ['aqueduct_05_festival'],
+      here: { aqueduct_05_festival: ['flag', 'blackThreadWorld'] },
     },
     {
       id: 'flea-tracker',
@@ -452,6 +457,8 @@
         ['CaravanTroupeLocation', 2, 'coral_judge_arena'],
         ['CaravanTroupeLocation', 3, 'aqueduct_05_caravan'],
       ],
+      act3: ['aqueduct_05_festival'],
+      here: { aqueduct_05_festival: ['flag', 'blackThreadWorld'] },
     },
     {
       id: 'garmond',
@@ -480,6 +487,27 @@
       met: ['metGarmond'],
       gone: ['garmondBlackThreadDefeated'],
       unsure: 'always',
+      act3: [
+        'bone_09',
+        'bone_11',
+        'bone_east_02',
+        'bone_east_05',
+        'bone_east_14',
+        'coral_02',
+        'shellwood_04b',
+      ],
+      here: {
+        bone_09: ['flag', 'blackThreadWorld'],
+        bone_11: ['flag', 'blackThreadWorld'],
+        bone_east_02: ['flag', 'blackThreadWorld'],
+        bone_east_05: ['flag', 'blackThreadWorld'],
+        bone_east_14: ['flag', 'blackThreadWorld'],
+        coral_02: ['flag', 'blackThreadWorld'],
+        shellwood_04b: ['flag', 'blackThreadWorld'],
+        greymoor_07: ['not', ['flag', 'blackThreadWorld']],
+        song_02: ['not', ['flag', 'blackThreadWorld']],
+        song_enclave: ['not', ['flag', 'blackThreadWorld']],
+      },
     },
     {
       id: 'gilly',
@@ -506,6 +534,7 @@
         ],
         ant_queen: [
           'all',
+          ['flag', 'blackThreadWorld'],
           ['is', 'gillyLocationAct3', 3],
           ['not', ['all', ['accepted', 'Ant Trapper'], ['not', ['quest', 'Ant Trapper']]]],
         ],
@@ -527,11 +556,13 @@
         bone_east_14b: ['not', ['flag', 'visitedCitadel']],
         bone_east_18: [
           'all',
+          ['flag', 'blackThreadWorld'],
           ['is', 'gillyLocationAct3', 0],
           ['not', ['all', ['accepted', 'Ant Trapper'], ['not', ['quest', 'Ant Trapper']]]],
         ],
         bone_east_24: [
           'all',
+          ['flag', 'blackThreadWorld'],
           ['is', 'gillyLocationAct3', 1],
           ['not', ['all', ['accepted', 'Ant Trapper'], ['not', ['quest', 'Ant Trapper']]]],
         ],
@@ -551,16 +582,19 @@
         ['dust_02', 1768.7, 1076.1],
         ['song_04', 1013.3, 675.8],
       ],
+      act3: ['clover_01', 'clover_01b', 'clover_04b', 'clover_06', 'clover_18'],
       here: {
-        clover_01: ['not', ['flag', 'defeatedCloverDancers']],
+        clover_01: ['all', ['flag', 'blackThreadWorld'], ['not', ['flag', 'defeatedCloverDancers']]],
         clover_01b: [
           'all',
+          ['flag', 'blackThreadWorld'],
           ['not', ['flag', 'fullyEnteredVerdania']],
           ['not', ['flag', 'defeatedWhiteCloverstag']],
         ],
-        clover_06: ['not', ['flag', 'defeatedWhiteCloverstag']],
-        clover_18: ['not', ['flag', 'summonedLakeOrbs']],
+        clover_06: ['all', ['flag', 'blackThreadWorld'], ['not', ['flag', 'defeatedWhiteCloverstag']]],
+        clover_18: ['all', ['flag', 'blackThreadWorld'], ['not', ['flag', 'summonedLakeOrbs']]],
         song_04: ['all', ['is', 'GreenPrinceLocation', 1], ['not', ['flag', 'blackThreadWorld']]],
+        clover_04b: ['flag', 'blackThreadWorld'],
       },
     },
     {
@@ -751,6 +785,8 @@
       name: { es: 'Señor Seta', en: 'Mister Mushroom', key: 'MR_MUSHROOM_SUPER+MR_MUSHROOM_MAIN' },
       art: 'people/mr-mushroom',
       spots: [['cradle_destroyed_challenge_01']],
+      act3: ['cradle_destroyed_challenge_01'],
+      here: { cradle_destroyed_challenge_01: ['flag', 'blackThreadWorld'] },
     },
     {
       id: 'old-statue',
@@ -775,11 +811,17 @@
         ['shellwood_20', 946.6, 1134],
       ],
       met: ['MetSethNPC'],
+      act3: ['aqueduct_05_festival', 'bay_01', 'coral_10', 'greymoor_02', 'shellwood_20'],
       here: {
         greymoor_02: ['is', 'SethNpcLocation', 1],
         shellwood_20: ['is', 'SethNpcLocation', 2],
         coral_10: ['is', 'SethNpcLocation', 3],
-        aqueduct_05_festival: ['is', 'SethNpcLocation', 4],
+        aqueduct_05_festival: [
+          'all',
+          ['flag', 'blackThreadWorld'],
+          ['is', 'SethNpcLocation', 4],
+          ['flag', 'FleaGamesStarted'],
+        ],
         bay_01: ['is', 'SethNpcLocation', 5],
       },
     },
@@ -866,7 +908,8 @@
       },
       art: 'people/snail-shamans',
       spots: [['tut_04']],
-      here: { tut_04: ['not', ['flag', 'CompletedRedMemory']] },
+      act3: ['tut_04'],
+      here: { tut_04: ['all', ['flag', 'blackThreadWorld'], ['not', ['flag', 'CompletedRedMemory']]] },
     },
     {
       id: 'song-knight',
@@ -1203,6 +1246,163 @@
     },
   };
 
+  const LATER = {
+    'ant-entry-pilgrim': [['bone_08', ['flag', 'hasDash']]],
+    'bay-pirate-boss': [
+      ['bay_01_boss', ['flag', 'defeatedBayTownAssault']],
+      ['bay_fort_12', ['quest', 'Bay Final Treasure']],
+    ],
+    'bb-pilgrim-horned': [
+      [
+        'bonetown',
+        [
+          'any',
+          ['flag', 'blackThreadWorld'],
+          [
+            'all',
+            ['flag', 'bonetownPilgrimHornedActive'],
+            ['not', ['min', 'bonetownPilgrimHornedCount', 1]],
+          ],
+        ],
+      ],
+    ],
+    'bb-pilgrim-round': [
+      ['bone_08', ['flag', 'hasDash']],
+      [
+        'bonetown',
+        [
+          'any',
+          ['flag', 'blackThreadWorld'],
+          [
+            'all',
+            ['flag', 'bonetownPilgrimRoundActive'],
+            ['not', ['min', 'bonetownPilgrimRoundCount', 1]],
+          ],
+        ],
+      ],
+      ['belltown'],
+    ],
+    'bellhart-greeter': [['belltown', ['flag', 'blackThreadWorld']]],
+    'bonetown-funeral-leader': [['bonetown', ['any', ['flag', 'blackThreadWorld'], ['flag', 'boneBottomFuneralComplete']]]],
+    caretaker: [
+      ['song_enclave', ['any', ['flag', 'blackThreadWorld'], ['min', 'enclaveLevel', 1]]],
+      ['cradle_03', ['any', ['flag', 'blackThreadWorld'], ['flag', 'caretakerSoulSnareConvo']]],
+    ],
+    churchkeeper: [
+      ['bonetown', ['any', ['flag', 'blackThreadWorld'], ['flag', 'soulSnareReady']]],
+      [
+        'tut_03',
+        [
+          'any',
+          ['flag', 'blackThreadWorld'],
+          ['flag', 'soulSnareReady'],
+          ['flag', 'ChurchKeeperLeftBasement'],
+        ],
+      ],
+    ],
+    'enclave-pilgrim': [['song_enclave', ['flag', 'blackThreadWorld']]],
+    'enclave-pilgrim-act2': [['song_enclave', ['flag', 'blackThreadWorld']]],
+    'enclave-pilgrim-act2-large': [['song_enclave', ['flag', 'blackThreadWorld']]],
+    'enclave-pilgrim-act3': [['song_enclave']],
+    'enclave-pilgrim-large-act3': [['song_enclave']],
+    'fisher-npc': [['belltown'], ['belltown_07'], ['shellwood_01']],
+    fixer: [['bonetown', ['flag', 'blackThreadWorld']], ['bone_10']],
+    'fleamember-tall': [['bone_10', ['min', 'CaravanTroupeLocation', 1]], ['aqueduct_05_caravan']],
+    garmond: [['greymoor_05']],
+    gilly: [
+      ['bone_east_04c', ['any', ['flag', 'blackThreadWorld'], ['flag', 'visitedHuntersTrail']]],
+      ['bone_east_14b', ['flag', 'visitedCitadel']],
+      ['ant_05c', ['any', ['flag', 'blackThreadWorld'], ['min', 'gillyLocation', 1]]],
+      ['ant_17', ['any', ['flag', 'blackThreadWorld'], ['min', 'gillyLocation', 2]]],
+      ['bone_east_18', ['min', 'gillyLocationAct3', 1]],
+      ['bone_east_24', ['min', 'gillyLocationAct3', 2]],
+      ['ant_queen'],
+    ],
+    'hh-patron-left': [['halfway_01', ['flag', 'blackThreadWorld']]],
+    'hh-patron-right': [['halfway_01', ['any', ['flag', 'blackThreadWorld'], ['flag', 'laceMeetCitadel']]]],
+    'hunter-fan': [
+      ['bone_15', ['any', ['flag', 'blackThreadWorld'], ['flag', 'nuuEncountered_skullKing']]],
+      [
+        'shellwood_18',
+        ['any', ['flag', 'blackThreadWorld'], ['flag', 'nuuEncountered_splinterQueen']],
+      ],
+      ['coral_11', ['any', ['flag', 'blackThreadWorld'], ['flag', 'nuuEncountered_coralDrillers']]],
+      ['coral_29', ['any', ['flag', 'blackThreadWorld'], ['flag', 'nuuEncountered_zapNest']]],
+    ],
+    'huntress-runt': [['room_huntress']],
+    'little-pilgrim-n': [
+      [
+        'bonetown',
+        [
+          'any',
+          ['flag', 'blackThreadWorld'],
+          ['flag', 'pilbyKilled'],
+          ['flag', 'skullKingKilled'],
+          ['flag', 'visitedCitadel'],
+        ],
+      ],
+      [
+        'bone_east_10',
+        [
+          'any',
+          [
+            'any',
+            ['flag', 'blackThreadWorld'],
+            ['flag', 'pilbyKilled'],
+            ['flag', 'pilbyLeftPilgrimsRest'],
+            ['all', ['flag', 'rhinoRuckus'], ['not', ['flag', 'pilbyAtPilgrimsRest']]],
+            ['all', ['flag', 'visitedCitadel'], ['not', ['flag', 'pilbyMeetConvo']]],
+          ],
+          ['flag', 'pilbyInsidePilgrimsRest'],
+        ],
+      ],
+      [
+        'bone_east_10_room',
+        [
+          'any',
+          ['flag', 'blackThreadWorld'],
+          ['flag', 'pilbyKilled'],
+          ['flag', 'pilbyLeftPilgrimsRest'],
+          ['all', ['flag', 'rhinoRuckus'], ['not', ['flag', 'pilbyAtPilgrimsRest']]],
+          ['all', ['flag', 'visitedCitadel'], ['not', ['flag', 'pilbyMeetConvo']]],
+        ],
+      ],
+    ],
+    'mr-mushroom': [['cradle_destroyed_challenge_01']],
+    'seth-npc': [
+      ['greymoor_02', ['min', 'SethNpcLocation', 2]],
+      ['shellwood_20', ['min', 'SethNpcLocation', 3]],
+      ['coral_10', ['min', 'SethNpcLocation', 4]],
+      ['aqueduct_05_festival'],
+      ['bay_01'],
+    ],
+    'snail-shamans': [['tut_04', ['flag', 'CompletedRedMemory']]],
+    'song-knight': [
+      ['cog_10', ['flag', 'wokeSongChevalier']],
+      ['hang_02'],
+      ['song_07'],
+      ['song_24'],
+      ['hang_07', ['flag', 'blackThreadWorld']],
+    ],
+    shakra: [['belltown'], ['greymoor_08'], ['shellwood_01']],
+    jubilana: [['song_enclave']],
+    pebb: [['bonetown', ['any', ['flag', 'blackThreadWorld'], ['flag', 'BoneBottomShopKeepLeft']]]],
+    mort: [['bone_east_10_room', ['flag', 'blackThreadWorld']]],
+    'mottled-skarr': [['ant_merchant', ['flag', 'antMerchantKilled']]],
+    frey: [['belltown']],
+    couriers: [['belltown']],
+    boatbug: [['bay_fort_11', ['flag', 'BoatbugReturned']], ['bay_01']],
+  };
+
+  const NEVER = {
+    'bonetown-funeral-leader': [
+      'all',
+      ['any', ['flag', 'blackThreadWorld'], ['flag', 'skullKingKilled'], ['flag', 'visitedCitadel']],
+      ['not', ['flag', 'pilbyKilled']],
+    ],
+    'huntress-runt': ['all', ['quest', 'Huntress Quest'], ['not', ['flag', 'HuntressRuntAppeared']]],
+  };
+
   const GIVERS = {
     eva: null,
     pinstress: 'people/pinstress',
@@ -1251,6 +1451,6 @@
     'visitedKelpCaves',
   ];
 
-  SS.people = { PEOPLE, STEP, TRADE, HERE, GIVERS, VARS };
+  SS.people = { PEOPLE, STEP, TRADE, HERE, LATER, NEVER, GIVERS, VARS };
   if (typeof module !== 'undefined' && module.exports) module.exports = SS.people;
 })();

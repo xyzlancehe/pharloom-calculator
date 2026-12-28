@@ -60,6 +60,10 @@
   const HERE = [...(PE.PEOPLE || []).filter((x) => x.here).flatMap((x) => Object.entries(x.here).map(([sc, c]) => [x.id + ':' + sc.toLowerCase(), c])),
     ...Object.entries(PE.HERE || {}).flatMap(([id, m]) => Object.entries(m).map(([sc, c]) => [id + ':' + sc.toLowerCase(), c]))];
   const HERE_KEYS = new Set(HERE.map(([k]) => k));
+  // Where each comes next with nobody there now (js/people.js LATER), and what says not any more: ['<id>:<scene>', check];
+  // and who this game never has (NEVER), by their id.
+  const PAST = Object.entries(PE.LATER || {}).flatMap(([id, l]) => l.filter((x) => x[1]).map(([sc, c]) => [id + ':' + sc.toLowerCase(), c])).concat(Object.entries(PE.NEVER || {}));
+  const PAST_KEYS = new Set(PAST.map(([k]) => k));
   // The map's pins that light up (a station, a toll bench), by what they are: "bellway Bellway_02".
   const pinKey = (p) => p[0] + ' ' + p[3];
   // After them, what the open sea's travel needs that no pin says (js/rooms.js SEA).
@@ -589,6 +593,9 @@
       // Whether each spot that goes by the save (js/people.js PEOPLE here, HERE: Shakra's, Jubilana's) has them
       // now, by '<id>:<scene>'; a spot a slot has no word of is shown.
       peopleHere: Object.fromEntries(HERE.map(([k, c]) => [k, has(c)])),
+      // The spots someone won't be at any more (js/people.js LATER), by '<id>:<scene>', and who never comes (NEVER), by id; peopleRead as foundRead.
+      peoplePast: PAST.filter(([, c]) => has(c)).map(([k]) => k),
+      peopleRead: true,
       // What the game's achievements ask of the save and the site keeps nowhere else (js/feats.js).
       feats: FE.read(pd),
     };
@@ -627,7 +634,7 @@
        pharloom.progress  the rest of game(): masks, spools, hearts, needle, kit, pouch,
                           everbloom, purse, rosaries, shards, farsight, hasJournal, items, pieces, wishes, gauntlets, lit, act, mapFlags, mapVars, bench,
                           area, build, the road's fields (quests … snareReady) and the Map's
-                          (visited … elsewhere, steelSpots, peopleVars, peopleHere)
+                          (visited … elsewhere, steelSpots, peopleVars, peopleHere, peoplePast)
        pharloom.meta      what the profile screen shows (meta()) and when the file was saved
      toSnapshot() writes them; gameOf() reads them back into one game, with the same defaults as
      an empty game for anything missing or damaged. */
@@ -726,7 +733,7 @@
     quests: [], taken: [], carried: {}, bellshrines: [], bells: [], lastJudge: false, phantom: false, caravan: 0, caravanFlags: [], caravanRead: false, doubleJump: false, laceTower: false,
     bellhomeKey: false, snareOffered: false, snarePieces: [], snareReady: false, endings: [], sentinel: {}, posting: {},
     visited: [], mapped: [], mappedRead: false, quill: true, mapAll: false, maps: [], cocoon: '', cocoonAt: [], extras: [], foundNow: [], foundRead: false, placesNow: [], placesRead: false, left: [], leftRead: false, lostExtras: [], bosses: [], coming: [], lostBosses: [], comingRead: false, lostGauntlets: [],
-    tasks: [], elsewhere: [], steelSpots: [], peopleVars: {}, peopleHere: {}, evaSlots: 0, silkshot: '', cocoonRosaries: 0, opens: [], opensRead: false, needs: [], needsRead: false,
+    tasks: [], elsewhere: [], steelSpots: [], peopleVars: {}, peopleHere: {}, peoplePast: [], peopleRead: false, evaSlots: 0, silkshot: '', cocoonRosaries: 0, opens: [], opensRead: false, needs: [], needsRead: false,
     reelGiven: [], reelNet: [], reelOnce: [], reelRead: false, feats: {}, lure: -1 });
   const parse = (v) => { try { const x = JSON.parse(v); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch (e) { return {}; } };
   /* The last games read, by their keys' text: the screens ask for the game many times a render
@@ -842,6 +849,7 @@
     out.mapVars = Object.fromEntries(Object.entries(out.mapVars).filter(([k, x]) => MAP.VARS.includes(k) && mapValue(x, undefined) !== undefined));
     out.peopleVars = Object.fromEntries(Object.entries(out.peopleVars).filter(([k, x]) => PE.VARS.includes(k) && mapValue(x, undefined) !== undefined));
     out.peopleHere = Object.fromEntries(Object.entries(out.peopleHere).filter(([k, x]) => HERE_KEYS.has(k) && typeof x === 'boolean'));
+    out.peoplePast = out.peoplePast.filter((k) => PAST_KEYS.has(k));
     // A slot kept before the achievements has none (read false): its kept save reads them at the next start.
     out.feats = FE.clean(out.feats);
     return out;
@@ -852,7 +860,7 @@
   const metaOf = (snap) => ({ version: '', time: 0, completion: 0, rosaries: 0, shards: 0, steel: false, dead: false, saved: null,
     ...parse((snap || {})['pharloom.meta']) });
 
-  SS.savefile = { clone, ENDINGS, EMPTY, pinKey, pieceKey, SKILL_PD, ART_PD, decrypt, unwrap, read, readShared, meta, game, toSnapshot, snapOf, gameOf, metaOf, HERE_KEYS: [...HERE_KEYS], LIGHTS: LIGHTS.map(pinKey), MAP_AREAS: MAP_FLAGS.map((f) => f.slice(3, -3)),
+  SS.savefile = { clone, ENDINGS, EMPTY, pinKey, pieceKey, SKILL_PD, ART_PD, decrypt, unwrap, read, readShared, meta, game, toSnapshot, snapOf, gameOf, metaOf, HERE_KEYS: [...HERE_KEYS], PAST_KEYS: [...PAST_KEYS], LIGHTS: LIGHTS.map(pinKey), MAP_AREAS: MAP_FLAGS.map((f) => f.slice(3, -3)),
     HELD: HELD.map((x) => x.id), POSTING: ['read', ...POSTING, 'house'], SENTINEL: ['read', 'woke', 'met', 'ready', 'clave', 'pieces'], importProps };
   if (typeof module !== 'undefined' && module.exports) module.exports = SS.savefile;
 })();

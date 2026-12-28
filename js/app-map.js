@@ -48,7 +48,8 @@
    first: design/03-redesign.md, step 6, the Act filter); Act 3 is everything.
    In a save (or Free mode's marks) what's had is left out; "Show Completed" (prefs.mapHad) brings
    it back, dimmed and ticked (design/03-redesign.md, step 6). A tap
-   on a mark, or on an area's name, opens its card. Hornet sits at your bench, or stands where the
+   on a mark, or on an area's name, opens its card. The search finds what's had and who's nowhere
+   now too (absentOf), each saying its state. Hornet sits at your bench, or stands where the
    game respawns her when the save says she isn't at one (js/app-hornet.js
    walks her there from the previous one). Other screens open the Map on a thing (App.mapShow).
    The marks are placed in percentages of the image, so they follow its zoom. Shares SS.app with
@@ -585,6 +586,15 @@
     : h.kind === 'challenge' ? t('howChallenge', { npc: pick(h.who) }) : h.kind === 'speed' ? t('mapSpeedPrize')
       : h.kind === 'chapel' ? t('mapThroughChapel', { place: pick(h.place), wish: pick(QU.CHAIN[h.wish].name) })
         : h.kind === 'high' ? t('mapHighUp') : '');
+  // Somebody's mark at one of their spots: a vendor's (Shakra's her own layer), a trader's, anyone else's.
+  const vendorMark = (v, scene, i) => (v === 'shakra'
+    ? { key: 'shakra:' + i, layer: 'shakra', scene, got: false, name: pick(HW.NPCS.shakra), npc: 'shakra', draw: (s, ti, k, c) => badge('shakra', portrait('shakra'), s, ti, k, c) }
+    : { key: 'shop:' + v + ':' + i, layer: 'shop', scene, got: false, name: pick(HW.NPCS[v]), npc: v, draw: (s, ti, k, c) => pin('shop', 'pin_shop', s, ti, k, c) });
+  const spotAt = ([, px, py]) => (px != null ? { x: px, y: py } : undefined);
+  const traderMark = (x, sp, i) => ({ key: 'shop:' + x.id + ':' + i, layer: 'shop', scene: sp[0], at: spotAt(sp), got: false, name: pick(x.name), trade: x.note,
+    draw: (s, ti, k, c) => pin('shop', 'pin_shop', s, ti, k, c) });
+  const personMark = (x, sp, now) => ({ key: 'npc:' + x.id + ':' + lower(sp[0]), layer: 'npc', scene: sp[0], act: (x.act3 || []).includes(sp[0]) ? 3 : undefined, at: spotAt(sp), got: false,
+    off: now.met === false, person: x, now, name: pick(x.name), draw: (s, ti, k, c) => badge('npc', img(personArt(x)), s, ti, k, c) });
   // Nothing left to do with a mark: had, or taken away.
   const closed = (m, g) => !!g && (m.got || !!m.lost);
   function things(g, own) {
@@ -698,17 +708,13 @@
     for (const [v, scenes] of Object.entries(SP.VENDORS)) {
       if (vendorGone(own, v)) continue;   // taken away for good (js/spots.js LEFT: the Twelfth Architect)
       // Shakra only where your game has her now (she moves on as Hornet does: js/people.js HERE).
-      if (v === 'shakra') { scenes.forEach((scene, i) => hereNow(own, 'shakra', scene) && add({ key: 'shakra:' + i, layer: 'shakra', scene, got: false, name: pick(HW.NPCS.shakra), npc: 'shakra',
-        draw: (s, ti, k, c) => badge('shakra', portrait('shakra'), s, ti, k, c) })); continue; }
       /* The others too where the game decides it (js/people.js HERE: Jubilana out scavenging or at
          the Memorium, Pebb and Mort gone in Act 3, the Mottled Skarr once killed, Frey from the
          Widow's fall), at their Act 3 point in a game in Act 3 (add, above). */
-      scenes.forEach((scene, i) => hereNow(own, v, scene) && add({ key: 'shop:' + v + ':' + i, layer: 'shop', scene, got: false, name: pick(HW.NPCS[v]), npc: v,
-        draw: (s, ti, k, c) => pin('shop', 'pin_shop', s, ti, k, c) }));
+      scenes.forEach((scene, i) => hereNow(own, v, scene) && add(vendorMark(v, scene, i)));
     }
     // Who buys or sells outside the game's shops (js/people.js TRADE): the Couriers (once both found: HERE), the Moss Druid, Creige.
-    for (const x of PE.TRADE) x.spots.forEach(([scene, px, py], i) => hereNow(own, x.id, scene) && add({ key: 'shop:' + x.id + ':' + i, layer: 'shop', scene,
-      at: px != null ? { x: px, y: py } : undefined, got: false, name: pick(x.name), trade: x.note, draw: (s, ti, k, c) => pin('shop', 'pin_shop', s, ti, k, c) }));
+    for (const x of PE.TRADE) x.spots.forEach((sp, i) => hereNow(own, x.id, sp[0]) && add(traderMark(x, sp, i)));
     // People: the Wishwalls and who offers a wish, each with the wishes still open there.
     const boards = new Map(), givers = new Map();
     for (const [quest, f] of Object.entries(QU.FROM)) {
@@ -787,11 +793,11 @@
     for (const x of PE.PEOPLE) {
       const now = personNow(x, own);
       if (now.gone) continue;
-      for (const [scene, px, py] of x.spots) {
+      for (const sp of x.spots) {
+        const scene = sp[0];
         if (now.where && !now.where.has(lower(scene))) continue;
         if (!hereNow(own, x.id, scene)) continue;
-        add({ key: 'npc:' + x.id + ':' + lower(scene), layer: 'npc', scene, act: (x.act3 || []).includes(scene) ? 3 : undefined, at: px != null ? { x: px, y: py } : undefined, got: false,
-          off: now.met === false, person: x, now, name: pick(x.name), draw: (s, ti, k, c) => badge('npc', img(personArt(x)), s, ti, k, c) });
+        add(personMark(x, sp, now));
       }
     }
     // Other collectibles.
@@ -966,6 +972,38 @@
     cache.from = from; cache.lang = prefs.lang;
     return cache;
   }
+  /* Who's nowhere now, in a save (design/03-redesign.md, step 6s): the marks of the places
+     they come to next (js/people.js LATER, those the save doesn't say are past: absent 'yet', nth
+     their order), or one where they were, gone for good (absent 'gone'). Not among the Map's: only
+     the search finds them and only its focus draws them (layout), so the layers, the counts, the
+     routes and the chips know nothing of them. None for who's on the Map under another mark of
+     that name (Nuu as who asks for her wish, a captain still to fight), nor who this game never has
+     (js/people.js NEVER, or its other mode's), nor when the slot can't say (kept before it was read). */
+  function absentOf({ list, g, own }) {
+    if (!own) return [];
+    const past = new Set(own.peoplePast), SAME = new Set(['npc', 'shop', 'shakra', 'giver', 'person', 'boss']), out = [];
+    const put = (id, there, gone, spots, markAt) => {
+      if (past.has(id) || list.some(there)) return;
+      const rows = (PE.LATER || {})[id], first = rows ? rows[0][0] : spots[0];
+      const next = gone || !rows || !own.peopleRead ? [] : rows.map((r) => lower(r[0])).filter((sc) => !past.has(id + ':' + sc));
+      if (!gone && (!rows || !own.peopleRead)) return;
+      const ms = (next.length ? next : [first]).map((sc) => markAt(spots.findIndex((s) => lower(s) === lower(sc))));
+      const same = list.filter((m) => SAME.has(m.layer) && m.name === ms[0].name && !(m.layer === 'npc' && ms[0].layer === 'npc'));
+      if (next.length ? same.some((m) => !closed(m, g)) : same.length) return;
+      ms.forEach((m, nth) => {
+        const xy3 = own.act === 3 && !m.at && SP.XY[m.key + ':act3'];
+        if (xy3) m.at = { x: xy3[0], y: xy3[1] };
+        out.push({ ...m, absent: next.length ? 'yet' : 'gone', nth, off: !!next.length });
+      });
+    };
+    for (const x of PE.PEOPLE) { const now = personNow(x, own); put(x.id, (m) => m.person === x, now.gone, x.spots.map((s) => s[0]), (i) => personMark(x, x.spots[i], now)); }
+    for (const [v, scenes] of Object.entries(SP.VENDORS)) put(v, (m) => m.npc === v && (m.layer === 'shop' || m.layer === 'shakra'), vendorGone(own, v), scenes, (i) => vendorMark(v, scenes[i], i));
+    for (const x of PE.TRADE) put(x.id, (m) => m.key.startsWith('shop:' + x.id + ':'), false, x.spots.map((s) => s[0]), (i) => traderMark(x, x.spots[i], i));
+    return fixed(out);
+  }
+  const absents = () => { const c = all(); return c.absent || (c.absent = absentOf(c)); };
+  // A mark by its key: the Map's, or somebody's who's nowhere now.
+  const markBy = (key) => byKey().get(key) || absents().find((m) => m.key === key);
   // The same marks by their keys, worked out once: Progress looks one up for every row and step.
   const byKey = () => { const c = all(); return c.by || (c.by = new Map(c.list.map((m) => [m.key, m]))); };
   App.mapHas = (key) => byKey().has(key);
@@ -1171,12 +1209,12 @@
       // What's had: counted, and on the map only with "Show Completed" (prefs.mapHad), dimmed and ticked.
       // What the game took away goes with it, crossed (design/03-redesign.md, step 6, the save checks, 3 A).
       // In a focus, its marks whatever the filter, had and lost ones dimmed as always (the sibling's).
-      const had = !!(g && m.got), lost = !had && closed(m, g), hide = !prefs.mapHad && !inFocus;
+      const had = !!(g && m.got), lost = !had && (closed(m, g) || m.absent === 'gone'), hide = !prefs.mapHad && !inFocus;
       /* Counted by thing: marks that share one save check (two places for one map, a wish's Silver
          Bells, the Bell Beast's spots) count once (design/03-redesign.md, step 6, the switches' contents).
          What the game took away isn't missing any more: out of the total too, as Progress leaves out the
          gauntlets gone (19-Dec-2026: hidden with Show Completed off, it was still counted as missing). */
-      const id = m.chk || m.key, first = !lost && !m.uncounted && !c.seen.has(id);
+      const id = m.chk || m.key, first = !lost && !m.absent && !m.uncounted && !c.seen.has(id);
       if (first) { c.seen.add(id); c.all++; }
       if (had) { if (first) c.had++; if (hide) continue; } else if (lost) { if (hide) continue; } else if (first) c.shown++;
       if (m.vanish) continue;   // counted as had (the Bellbeast's wish, done), but no pin
@@ -1463,7 +1501,9 @@
     const runG = own && App.runMap ? App.runMap(own) : null, mapG = runG || own;
     const on = new Set(layersOn());
     const names = prefs.mapNames !== false;
-    const lay = layout(list, g, own, on);
+    // A focus on who's nowhere now (the search's) draws them too.
+    const gone = focusSet ? absents().filter((m) => focusSet.keys.includes(m.key)) : [];
+    const lay = layout(gone.length ? [...list, ...gone] : list, g, own, on);
     placed = lay.placed;
     const { count, items, fine } = lay;
     // The Journal switch counts as the Journal does, whatever of it the layer draws (design/64, 1 A).
@@ -1592,7 +1632,7 @@
     const p = placed.get(key) || (key.startsWith('area:') ? AREA_NAMES().find((a) => 'area:' + a.id === key) : null);
     if (!p) return;
     // A mark of a layer drawn only close up (FINE) needs the view past that, or its card has no mark to sit on.
-    const mk = all().list.find((x) => x.key === key);
+    const mk = markBy(key);
     centreOn(p.x, p.y, mk && FINE.has(mk.layer) ? 4 : 3);
     // The mark isn't drawn on its point: its grid (arrange()), a bench's lift (REST) and, close up,
     // spread() move it a little. Centred again on its disc as drawn, at the same zoom (so the
@@ -1639,16 +1679,16 @@
      were: going back is the map as you had it, that thing's layer off if it was (switching it on
      left «Only the 100%» showing every wish giver after one look at a wish). */
   App.mapShow = (key) => {
-    const m = all().list.find((x) => x.key === key);
+    const m = markBy(key);
     if (!m) return;
     focusMarks([key], m.name, areaName(R.areaOf(m.scene) || m.area));
   };
-  // The Map on these marks alone, whatever its layers and filters: one centred with its card, several fitted.
-  function focusMarks(keys, name, area = '', first = false) {
+  // The Map on these marks alone, whatever its layers and filters: one centred with its card, several fitted (`near`: on the first, its card open).
+  function focusMarks(keys, name, area = '', first = false, near = false) {
     if (App.runOff) App.runOff();   // a thing to see takes the Map out of «Your run», whose marks step aside
-    focusSet = { keys, name, area, i: keys.length > 1 && !first ? -1 : 0, fit: keys.length > 1 };
+    focusSet = { keys, name, area, i: keys.length > 1 && !first ? -1 : 0, fit: keys.length > 1 && !near };
     pick1('');
-    pending = keys.length > 1 ? '' : keys[0];
+    pending = keys.length > 1 && !near ? '' : keys[0];
     if (prefs.view === 'map') render(); else App.go('map');
   }
   /* Several marks at once (Progress's «Ver los n en el mapa», design/28, 3 A; the sibling's focus,
@@ -2538,10 +2578,11 @@
      met only with a save; a thing had (or taken away) waits for nothing. */
   function needsOf(key, own = all().own) {
     const { list, g } = all();
-    const m = list.find((x) => x.key === key);
-    if (!m || (g && m.got) || (own && m.lost)) return [];
+    const m = markBy(key);
+    if (!m || (g && m.got) || (own && m.lost) || m.absent === 'gone') return [];
     const out = [];
-    const has = (k) => !!k && list.some((x) => x.key === k);
+    // The way of somebody nowhere now is often their own place before, no mark of the Map's either.
+    const has = (k) => !!k && (byKey().has(k) || (!!m.absent && !!markBy(k)));
     const seen = new Set();
     const add = (n) => {
       const id = n.kind + '|' + lower(n.name);
@@ -2622,6 +2663,11 @@
       else if (o.art) artNeed(o.art);
       else if (o.freed) { const e = BOOK_KEY.get(o.freed); add({ kind: 'event', name: pick(e.name), tpl: 'mapNeedFree', icon: FACE(e.id), to: null }); }
       if (read) for (const n of out.slice(n0)) n.met = !!yes;
+    }
+    // Somebody away while a wish is on (js/people.js here: Gilly, The Hidden Hunter): that wish done.
+    if (m.absent && m.person) {
+      const awayFor = (c) => (c[0] === 'not' && c[1][0] === 'all' && c[1][1][0] === 'accepted' ? [c[1][1][1]] : c[0] === 'all' ? c.slice(1).flatMap(awayFor) : []);
+      for (const q of awayFor(((m.person.here || {})[lower(m.scene)]) || [])) if ((own.taken || []).includes(q) && !wishDone(g, q)) wishNeed(q);
     }
     if (m.water) App.reelNeeds(m, own).forEach((n) => add({ ...n, to: has(n.to) ? n.to : null }));
     // The wishes still open on the card: the ones each waits for (App.wishWaits; a Wishwall's own steps say them).
@@ -2815,7 +2861,7 @@
       card.needs = needsHtml(areaNeeds(id, own).filter(notBoat(card)), own);
       return cardShell(card);
     }
-    const m = list.find((x) => x.key === key);
+    const m = markBy(key);
     if (!m) return '';
     card.art = m.draw('', '', '', '');
     card.name = m.name;
@@ -3033,6 +3079,12 @@
       card.had = null;
       if (kind !== 'gaunt') card.acts = '';
     }
+    // Nowhere now: which of the two first (a phone's card may scroll its foot off), then what brings them (their Needs).
+    if (m.absent) {
+      card.steps = `<div class="mp-card-foot"><span class="mp-card-states">${state(stateWord(m, g))}</span></div>`;
+      if (m.absent === 'gone') { card.how = ''; card.note = ''; }
+      card.states = ''; card.acts = '';
+    }
     card.subs = card.subs.filter((x) => !said.has(x));
     card.needs = needsHtml(needsOf(key, own).filter((n) => !(n.kind === 'wish' && said.has(n.name)) && notBoat(card)(n)), own);
     // A water's, before what else bites in it: the lure is what you need there first.
@@ -3042,7 +3094,7 @@
     const sc = App.reelScratch && App.reelScratch(key, own, state);
     if (sc) { card.states = sc.states; card.acts += sc.acts; }
     // The way to it (step 6q): from Hornet, or from where you say you are.
-    if (canWay(m) && !(focusSet && focusSet.way && focusSet.way.key === key)) card.acts += ab(THREAD, t('mapWayGo'), t('mapWayTo', { name: m.name }), 'mapWay', key);
+    if (!m.absent && canWay(m) && !(focusSet && focusSet.way && focusSet.way.key === key)) card.acts += ab(THREAD, t('mapWayGo'), t('mapWayTo', { name: m.name }), 'mapWay', key);
     return cardShell(card);
   }
   // What an area's card waits for: js/requires.js AREAS, when the build carries it.
@@ -3224,32 +3276,45 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const { m } = nodes(); if (m) { m._clutter = ''; applyView(); } });
 
   /* Typing in the search lists what matches under it, up to ten: the areas, then every thing the
-     map can show (whatever layer it's on; in a save, what's missing), each with its layer's name;
-     the caches and walls, nameless, aren't looked in. */
+     map can show, whatever layer it's on, each with its picture and its layer's name; the caches
+     and walls, nameless, aren't looked in. In a save, what's had, what the game took away and who's
+     nowhere now too, each saying which (issue #355; Albert's choice, 28-Dec-2026, design/03-redesign.md,
+     step 6s), after what's missing: the ten are never taken by what's done. In Free mode,
+     what's had only with "Show Completed", as on the Map. */
+  // A mark's state in a word, as its card says it: had, gone, or nowhere yet ('' with something left).
+  const HAD_WORD = { boss: 'mapBeaten', journal: 'mapBeaten', bellshrine: 'mapRung', giver: 'mapNothingLeft', wishwall: 'mapNothingLeft', gauntlet: 'mapDone', goal: 'mapDone', doing: 'mapDone', wspot: 'mapWishGranted' };
+  const stateOf = (m, g) => m.absent || (!g ? '' : m.got ? 'had' : m.lost ? 'gone' : '');
+  const stateWord = (m, g) => ({ '': '', yet: t('mapNotYet'), gone: t('mapLost'), had: t(HAD_WORD[m.layer] || 'pgGot') }[stateOf(m, g)]);
+  const FIND_RANK = { '': 0, yet: 1, had: 2, gone: 3 };
   function findables() {
     const { list, g, own } = all();
-    const out = AREA_NAMES().map((a) => ({ name: areaName(a.id), sub: t('mapArea'), key: 'area:' + a.id }));
+    const out = AREA_NAMES().map((a) => ({ name: areaName(a.id), sub: t('mapArea'), key: 'area:' + a.id, st: '', art: () => badge('maps', GLYPH.map) }));
     const seen = new Set();
-    for (const m of list) {
-      // What the map can show: in a save, only what's missing (whatever its layer or the filters), and what's had with "Show Completed".
-      if (FINE.has(m.layer) || m.layer === 'bench' || m.layer === 'beast' || m.layer === 'reelwater' || m.layer === 'reelspot' || (saveOnly(m.layer) && !own) || (closed(m, g) && !prefs.mapHad)) continue;
-      // One result per name, layer and area (Shakra's many spots in one area are one).
-      const area = areaName(R.areaOf(m.scene) || m.area);
-      const id = m.name + '|' + m.layer + '|' + area;
+    for (const m of [...list, ...absents()]) {
+      if (FINE.has(m.layer) || m.layer === 'bench' || m.layer === 'beast' || m.layer === 'reelwater' || m.layer === 'reelspot' || (saveOnly(m.layer) && !own)) continue;
+      // Not on the Map had (vanish), had in Free mode, nor somebody's second place on: their row goes to the first.
+      if (closed(m, g) && (m.vanish || (!own && !prefs.mapHad)) || m.nth > 0) continue;
+      // One result per name, layer, area and state (Shakra's many spots in one area are one).
+      const area = areaName(R.areaOf(m.scene) || m.area), st = own ? stateOf(m, g) : '';
+      const id = [m.name, m.layer, area, st].join('|');
       if (seen.has(id)) continue;
       seen.add(id);
-      out.push({ name: m.name, sub: LAYER.get(m.under || m.layer).name() + (area ? ' · ' + area : ''), key: m.key });
+      out.push({ name: m.name, sub: LAYER.get(m.under || m.layer).name() + (area ? ' · ' + area : ''), key: m.key, st, word: own ? stateWord(m, g) : '', art: () => m.draw('', '', '', '') });
     }
     return out;
   }
+  // The tick and the cross of a mark on the Map (HAD_TICK, LOST_CROSS), on a row's picture.
+  const FIND_SEAL = { had: `<svg class="fd-t" viewBox="-0.25 -0.25 0.5 0.5">${TICK_SHAPE}</svg>`,
+    gone: '<svg class="fd-t is-x" viewBox="-0.25 -0.25 0.5 0.5"><circle r="0.22"/><path d="M-0.07 -0.07 L0.07 0.07 M0.07 -0.07 L-0.07 0.07"/></svg>' };
   document.addEventListener('input', (e) => {
     const inp = e.target.closest && e.target.closest('[data-change="mapFind"]');
     if (!inp) return;
     const list = inp.closest('.mp-find').querySelector('.mp-found');
     const q = fold(inp.value.trim());
-    finds = q ? findables().filter((x) => fold(x.name).includes(q)).slice(0, 10) : [];
+    finds = q ? findables().filter((x) => fold(x.name).includes(q)).sort((a, b) => FIND_RANK[a.st] - FIND_RANK[b.st]).slice(0, 10) : [];
     list.hidden = !q;
-    list.innerHTML = finds.length ? finds.map((x, i) => `<li><button type="button" data-act="mapGo" data-value="${i}"><span${NT}>${esc(x.name)}</span><small${NT}>${esc(x.sub)}</small></button></li>`).join('')
+    list.innerHTML = finds.length ? finds.map((x, i) => `<li${x.st ? ` class="is-${x.st}"` : ''}><button type="button" data-act="mapGo" data-value="${i}"><span class="fd-pic" aria-hidden="true">${x.art()}${FIND_SEAL[x.st] || ''}</span>`
+      + `<span class="fd-w"><span${NT}>${esc(x.name)}</span><small>${x.word ? `<em>${esc(x.word)}</em> · ` : ''}<span${NT}>${esc(x.sub)}</span></small></span></button></li>`).join('')
       : `<li class="mp-found-none">${esc(t('mapFindNone'))}</li>`;
   });
 
@@ -3331,14 +3396,16 @@
       savePrefs();
       redraw();
     },
-    // A search result: its layer on, the view close on it, its card open.
+    // A search result: the Map on it alone, close, its card open; who isn't there yet, on the next place they come to, ‹ › through the rest.
     mapGo(node) {
       const x = finds[Number(node.dataset.value)];
       if (!x) return;
       const sec = App.screenOf('map'), list = sec && sec.querySelector('.mp-found');
       if (list) list.hidden = true;
       if (x.key.startsWith('area:')) { if (prefs.mapNames === false) { prefs.mapNames = true; savePrefs(); pending = x.key; render(); } else focusOn(x.key); return; }
-      App.mapShow(x.key);
+      const m = markBy(x.key);
+      const next = m && m.absent === 'yet' ? absents().filter((y) => y.name === m.name && y.layer === m.layer && y.person === m.person).map((y) => y.key) : [];
+      if (next.length > 1) focusMarks(next, m.name, '', true, true); else App.mapShow(x.key);
     },
     // Another screen's "on the map" button.
     mapShow(node) { App.mapShow(node.dataset.value); },
@@ -3401,7 +3468,7 @@
     el.style.setProperty('--py', p.y + 'px');
     placeMark(el, at.k, at.ox, at.oy);
   }
-  App.mapApi = { LAYER, LAYERS, OWN_ONLY, layersOn, pointOf, toMap, nodes, focusOn, needsOf, pick: pick1, picked: () => picked, list: () => all().list, byKey, placed: () => placed, route: () => focusSet && focusSet.route,
+  App.mapApi = { absents, LAYER, LAYERS, OWN_ONLY, layersOn, pointOf, toMap, nodes, focusOn, needsOf, pick: pick1, picked: () => picked, list: () => all().list, byKey, placed: () => placed, route: () => focusSet && focusSet.route,
     view: () => vb, dirty: () => { cache = null; }, moveMark, bookOf: bookOfFoe,
     // The view moved to a point at the zoom it has (js/app-run.js follows the run on a phone).
     centre: (x, y) => { if (!vb) return; vb = { ...vb, x: x - vb.w / 2, y: y - vb.h / 2 }; applyView(); },

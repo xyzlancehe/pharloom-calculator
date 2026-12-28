@@ -71,7 +71,7 @@
       lit: { u: F.LIGHTS }, opens: { u: Object.keys(SP.OPENS || {}) }, maps: { u: F.MAP_AREAS },
       visited: { u: rooms, rooms: lower }, mapped: { u: rooms, rooms: lower }, steelSpots: { u: rooms },
       reelGiven: { u: ids(RB.BUGS) }, reelNet: { u: ids(RB.BUGS) }, reelOnce: { u: RB.ONCE.map((o) => o[0]) },
-      journal: { kills: Object.keys(CO.JOURNAL) }, peopleHere: { here: F.HERE_KEYS },
+      journal: { kills: Object.keys(CO.JOURNAL) }, peopleHere: { here: F.HERE_KEYS }, peoplePast: { u: F.PAST_KEYS },
       peopleVars: { dict: PE.VARS }, mapVars: { dict: MAP.VARS }, purse: { dict: CO.PURSE.map((p) => p[0]) }, items: { dict: F.HELD },
       posting: { dict: F.POSTING }, sentinel: { dict: F.SENTINEL },
     };

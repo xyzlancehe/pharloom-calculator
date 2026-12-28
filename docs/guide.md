@@ -609,7 +609,13 @@ The search finds any area and anything on the map by name (a piece, a Tool, a bo
 NPC, a Journal entry), each with its layer and area under it: pick one and the map shows only
 that thing, as a focus of one (its name and area in the search's place, «Return to the map» back
 to the whole map as you had it, its layers untouched), centred on its mark as drawn, its card open and a ring pulsing on it
-three times. An area's name centres the map on it with its ring. With the whole map in view, an
+three times. With a save it finds what you have and what the game took away too, whatever «Show
+Completed» says, and whoever is nowhere at the moment: each result has its picture, with the map's
+green tick or grey cross, and says which it is («Got», «Defeated», «No longer there», «Not there
+yet»). What's missing comes first, so the ten results are never taken up by what's done. Someone
+who isn't there yet (Seth beaten and not back, Gilly between Acts) opens on the next place they come
+to, ‹ and › through the rest in order, and each card says what brings them there, when the game or
+the wiki does. Nobody your game can't have is listed (the Grub Farmer outside Steel Soul). An area's name centres the map on it with its ring. With the whole map in view, an
 area name that would fall on another waits for the zoom (the larger area's stays, by its rooms);
 on a phone the area names show only zoomed in.
 
@@ -658,7 +664,7 @@ nothing up to the Act picked is greyed, its count 0. Then «Whole map» with a s
 below), the area names on or off, and «Show Completed» (the game's own words for the switch on its
 Wishes pane), off at first: on, what you already have comes back to the map too, each mark
 dimmed with a green tick on its corner, whole again under the pointer or once picked, its card
-saying how it was had; the search finds it too. In Free mode it brings back what you've marked.
+saying how it was had; the search finds it with a save even off. In Free mode it brings back what you've marked, in the search too.
 What the game has taken away from your game goes with it, dimmed the same with a grey cross where
 the tick goes, its card saying «No longer there» and why: what the game swaps out when Act 3
 begins (rosary strings, shard caches, walls and doors of a room's «before» state, what was left in

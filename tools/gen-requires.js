@@ -95,6 +95,12 @@ function extraOf(c) {
   return i >= 0 ? 'extra:' + i : fail(`no extra is had by ${JSON.stringify(c)}`);
 }
 
+// The Old Hearts that aren't Nyleth's (js/collectibles.js PIECES).
+function otherHearts() {
+  const l = CO.PIECES.map((p, i) => [p, i]).filter(([p]) => p[0] === 'old-heart' && p[2][1] !== 'CollectedHeartFlower');
+  return l.length === 3 ? l.map(([, i]) => 'piece:' + i).join(',') : fail(`${l.length} Old Hearts that aren't Nyleth's, not 3`);
+}
+
 /* EVENTS: what else has to have happened, each by the person, place or thing it's about (its game
    name), the mark where it happens and the save's flag. [name, to, check], name one of 'pe:<js/people.js
    id>', 'npc:<js/how.js NPCS id>', 'area:<area id>', 'foe:<js/enemies.js id>', 'text:<key>',
@@ -132,6 +138,10 @@ const EVENTS = {
   'gilly-1': ['pe:gilly', 'npc:gilly:ant_05c', ['is', 'gillyLocation', 1]],
   'gilly-3a': ['pe:gilly', 'npc:gilly:bone_east_18', ['is', 'gillyLocationAct3', 1]],
   'gilly-3b': ['pe:gilly', 'npc:gilly:bone_east_24', ['is', 'gillyLocationAct3', 3]],
+  /* What gets Seth up again after Nyleth: another Old Heart's fight won from then on (tools/gen-people.js
+     LATER: SethTravelCheck, called by the FSM heart_death_outro; Shrine_Guardian_Seth.wiki). One won
+     before doesn't count, so it's met by where he is. Its pin, the three hearts that aren't Nyleth's. */
+  'other-heart': ['text:MQ_BLACKTHREAD_5_NAME', otherHearts(), ['min', 'SethNpcLocation', 1]],
   // The Green Prince's cell opened (js/spots.js EXTRAS lock of Dust_02, UnlockedDustCage; Green_Prince.wiki).
   'prince-freed': ['pe:green-prince', 'npc:green-prince:dust_02', ['flag', 'UnlockedDustCage']],
   // Eva's first gift: the Hunter Crest evolved (js/spots.js EXTRAS eva).
@@ -159,6 +169,10 @@ const EVENTS = {
   'pilby-met': ['pe:little-pilgrim-n', 'npc:little-pilgrim-n:bonetown', ['flag', 'pilbyMeetConvo']],
   // The second Skull Tyrant on its way to Bone Bottom (js/spots.js BOSSES more.coming).
   'tyrant-invades': ['foe:skull-tyrant', 'boss:skull-tyrant-bone-bottom', ['any', ['flag', 'skullKingWillInvade'], ['flag', 'skullKingInvaded']]],
+  // Seth in Fleatopia (GameManager.TimePasses sends him on to the Bay from there).
+  'seth-flea': ['pe:seth-npc', 'npc:seth-npc:aqueduct_05_festival', ['flag', 'SethJoinedFleatopia']],
+  // Seth met in Shellwood, then on to the Grand Gate (his spots' FSM Location: + 1 after each talk).
+  'seth-2': ['pe:seth-npc', 'npc:seth-npc:shellwood_20', ['min', 'SethNpcLocation', 3]],
   'seth-met': ['pe:seth-npc', 'npc:seth-npc:greymoor_02', ['flag', 'MetSethNPC']],
   // Areas visited (the wishes' tests: Volatile Flintbeetles, A Lifesaving Bridge, Balm for the Wounded…).
   'visited-shellwood': ['area:SHELLWOOD', null, ['flag', 'visitedShellwood']],
@@ -1369,6 +1383,8 @@ const HAND = {
   'npc:enclave-pilgrim-act2:song_enclave': ['ev:songclave-2'],
   // Pilgrim Preacher: js/people.js (enclaveLevel); Pilgrim_Preacher.wiki
   'npc:enclave-pilgrim-act2-large:song_enclave': ['ev:songclave-1', 'boss:lace-the-cradle'],
+  // Dejected Pilgrim: js/people.js PEOPLE enclave-pilgrim-act3 here.song_enclave; Dejected_Pilgrim.wiki
+  'npc:enclave-pilgrim-act3:song_enclave': ['ev:songclave-3|a', 'act:3|b'],
   // Worried Pilgrim: Worried_Pilgrim.wiki
   'npc:enclave-pilgrim-large-act3:song_enclave': ['art:silk-soar', 'ev:sentinel-woken'],
   // Pondcatcher Reed: Pondcatcher_Reed.wiki; js/people.js PEOPLE fisher-npc
@@ -1470,9 +1486,13 @@ const HAND = {
   // Mister Mushroom: js/quests.js FROM Mr Mushroom (Aqueduct_05); Mister_Mushroom_(Silksong).wiki; js/spots.js TASKS 90-96; Mister_Mushroom_(Silksong).wiki
   'npc:mr-mushroom:cradle_destroyed_challenge_01': ['took:Mr Mushroom', 'ev:mushroom-6'],
   // Seth: Shrine_Guardian_Seth.wiki; js/people.js at SethJoinedFleatopia
-  'npc:seth-npc:aqueduct_05_festival': ['wish:Flea Games'],
-  // Seth: Shrine_Guardian_Seth.wiki
-  'npc:seth-npc:greymoor_02': ['boss:nyleth'],
+  'npc:seth-npc:aqueduct_05_festival': ['wish:Flea Games', 'ev:seth-met'],
+  // Seth: tools/gen-people.js LATER (SethTravelCheck, heart_death_outro, TimePasses); Shrine_Guardian_Seth.wiki
+  'npc:seth-npc:greymoor_02': ['boss:nyleth', 'ev:other-heart|a', 'everbloom|b'],
+  // Seth: tools/gen-people.js LATER (his spots' FSM Location); Shrine_Guardian_Seth.wiki
+  'npc:seth-npc:coral_10': ['ev:seth-2'],
+  // Seth: tools/gen-people.js LATER (GameManager.TimePasses)
+  'npc:seth-npc:bay_01': ['ev:seth-flea', 'ev:bay-attack', 'took:Bay Final Treasure'],
   // Seth: Shrine_Guardian_Seth.wiki
   'npc:seth-npc:shellwood_20': ['ev:seth-met'],
   // Sherma: js/people.js PEOPLE sherma here.belltown; Sherma.wiki

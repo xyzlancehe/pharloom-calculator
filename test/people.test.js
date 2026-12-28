@@ -216,6 +216,58 @@ test('Sea of Sorrow\'s people stand where the save has them', () => {
   // Reed walks: one spot at a time, by the save's own timer.
   const reed = (t) => here('fisher-npc', { spinnerDefeated: true, visitedBellhartSaved: true, FisherWalkerTimer: t });
   assert.deepEqual([0, 30, 60].map(reed), [['belltown'], ['belltown_07'], ['shellwood_01']]);
-  // Seth is in one place by the game's own number, the Bay the last.
-  assert.deepEqual([0, 1, 4, 5].map((n) => here('seth-npc', { SethNpcLocation: n })), [[], ['greymoor_02'], ['aqueduct_05_festival'], ['bay_01']]);
+  // Seth is in one place by the game's own number, the Bay the last; all of them Act 3's, and Fleatopia's under the Flea Festival alone.
+  const act3 = { blackThreadWorld: true, FleaGamesStarted: true };
+  assert.deepEqual([0, 1, 4, 5].map((n) => here('seth-npc', { ...act3, SethNpcLocation: n })), [[], ['greymoor_02'], ['aqueduct_05_festival'], ['bay_01']]);
+  assert.deepEqual(here('seth-npc', { blackThreadWorld: true, SethNpcLocation: 4 }), []);
+});
+
+/* Where who's nowhere now comes next (js/people.js LATER, NEVER; issue #355), and what says they
+   won't any more (js/savefile.js peoplePast). */
+const left = (id, pd) => { const past = F.game({ silk: 0, ...pd }).peoplePast; return past.includes(id) ? null : PE.LATER[id].map(([s]) => s.toLowerCase()).filter((s) => !past.includes(id + ':' + s)); };
+const at = (id, pd) => { const h = F.game({ silk: 0, ...pd }).peopleHere; return Object.keys(h).filter((k) => k.startsWith(id + ':') && h[k]).map((k) => k.slice(id.length + 1)); };
+
+test('everyone who comes later does it at a spot of theirs on the Map', () => {
+  const SP = require('../js/spots.js');
+  const rooms = (id) => (PE.PEOPLE.concat(PE.TRADE).find((x) => x.id === id) || { spots: (SP.VENDORS[id] || []).map((s) => [s]) }).spots.map(([s]) => s.toLowerCase());
+  for (const [id, rows] of Object.entries(PE.LATER)) {
+    assert.ok(rows.length, id);
+    for (const [s] of rows) assert.ok(rooms(id).includes(s.toLowerCase()), `${id}: ${s} isn't one of their spots`);
+  }
+  for (const id of Object.keys(PE.NEVER)) assert.ok(PE.LATER[id], id);
+  // Steel Soul's own (the Grub Farmer and the Mimic): nobody says they're coming.
+  assert.ok(!PE.LATER.grubfarmer && !PE.LATER['grubfarmer-mimic']);
+});
+
+test('Seth beaten and not back: every place of the five still ahead, one less at each step', () => {
+  const all = ['greymoor_02', 'shellwood_20', 'coral_10', 'aqueduct_05_festival', 'bay_01'];
+  const pd = { blackThreadWorld: true, defeatedSeth: true };
+  assert.deepEqual(at('seth-npc', { ...pd, SethNpcLocation: 0 }), []);
+  assert.deepEqual(left('seth-npc', { ...pd, SethNpcLocation: 0 }), all);
+  for (const n of [2, 3, 4]) assert.deepEqual(left('seth-npc', { ...pd, SethNpcLocation: n }), all.slice(n - 1), 'at ' + n);
+});
+
+test('Gilly between Acts is nowhere, and her Act 3 places wait for it', () => {
+  const act3 = ['bone_east_18', 'bone_east_24', 'ant_queen'], act2 = { gillyMet: true, visitedHuntersTrail: true, visitedCitadel: true };
+  for (const n of [0, 1, 2]) assert.ok(!at('gilly', { gillyLocation: n }).some((s) => act3.includes(s)), 'gillyLocation ' + n);
+  assert.deepEqual(at('gilly', { ...act2, gillyLocation: 2 }), []);
+  assert.deepEqual(left('gilly', { ...act2, gillyLocation: 2 }), act3);
+  assert.deepEqual(at('gilly', { ...act2, gillyLocation: 2, gillyLocationAct3: 0, blackThreadWorld: true }), ['bone_east_18']);
+});
+
+test('nobody stands in an Act 3 room before Act 3', () => {
+  const SP = require('../js/spots.js');
+  const h = F.game({ silk: 0 }).peopleHere;
+  for (const x of PE.PEOPLE) for (const [s] of x.spots) {
+    if ((SP.ROOM_ACT || {})[s.toLowerCase()] === 3) assert.strictEqual(h[x.id + ':' + s.toLowerCase()], false, `${x.id} in ${s}`);
+  }
+  assert.ok(!at('garmond', {}).includes('coral_02') && !at('garmond', {}).includes('shellwood_04b'));
+});
+
+test('a slot keeps who is past, and one kept before says nothing of it', () => {
+  const pd = { silk: 0, blackThreadWorld: true, SethNpcLocation: 3 };
+  const back = F.gameOf(F.toSnapshot(pd));
+  assert.deepEqual(back.peoplePast, F.game(pd).peoplePast);
+  assert.ok(back.peopleRead && back.peoplePast.includes('seth-npc:greymoor_02') && !back.peoplePast.includes('seth-npc:coral_10'));
+  assert.deepEqual([F.gameOf({}).peoplePast, F.gameOf({}).peopleRead], [[], false]);
 });

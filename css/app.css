@@ -3033,6 +3033,23 @@ html:has(.mp.is-full) { overflow: hidden; }
 .mp-found button:is(:hover, :focus-visible) { background: var(--veil); color: var(--ink-strong); }
 .mp-found button { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
 .mp-found small { font-size: var(--fs-2xs); color: var(--muted); }
+/* A row's picture, as on the Map, with its tick or cross (issue #355): dimmed had or gone, not when
+   they're still to come; its state in the small line, before its layer and area. */
+.mp-found button[data-act] { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-2); }
+.fd-w { display: flex; flex-direction: column; min-width: 0; }
+.mp-found em { font-style: normal; color: var(--ink-2); }
+.mp-found .is-had em { color: var(--good); }
+.mp-found :is(.is-had, .is-gone) .fd-w > span { color: var(--muted); }
+.fd-pic { position: relative; display: grid; place-items: center; width: var(--sp-6); height: var(--sp-6); }
+.fd-pic :is(.mp-dot, .mp-pin) { position: static; margin: 0; --mp-s: var(--sp-6); }
+.fd-pic img.mp-pin:not(.is-badge) { width: var(--mp-s); height: var(--mp-s); }
+.fd-pic .mp-pin.is-person { position: relative; }
+.mp-found :is(.is-had, .is-gone) .fd-pic > :not(.fd-t) { opacity: var(--mp-had-dim); }
+/* Where the Map's tick goes: 0.36 of the picture up and right of its middle, 0.56 of it across. */
+.fd-pic .fd-t { position: absolute; z-index: 3; overflow: visible; width: calc(var(--sp-6) * 0.56); height: calc(var(--sp-6) * 0.56); left: calc(var(--sp-6) * 0.58); top: calc(var(--sp-6) * -0.14); }
+.fd-t circle { fill: var(--scene-bg); stroke: var(--good); stroke-width: 0.03; }
+.fd-t path { fill: none; stroke: var(--good); stroke-width: 0.05; stroke-linecap: round; stroke-linejoin: round; }
+.fd-t.is-x :is(circle, path) { stroke: var(--muted); }
 .mp-found-none { padding: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); color: var(--muted); }
 /* The focus (App.mapFocus): in the search's place, what the marks are, ‹ i of n › and its way
    out, a labelled button (design/96, 1 A); as wide as it needs, short of the zoom's buttons. */
@@ -3053,6 +3070,7 @@ html:has(.mp.is-full) { overflow: hidden; }
    five marks, numbered on them; the rest of the way faint, its stops numbered knots; a ride (a
    station's, the sea's, the caravan's) dotted between two rings. Thin at any zoom. */
 .mp.has-route { --rt-n: 1; }
+.mp:has(.rn-mode) { --rn-n: 1; }   /* «Your run» among them, its picture alone on a phone */
 .mp-route .ic { margin: auto; }
 .mp-route[aria-pressed="true"] { color: var(--ink-strong); background: var(--picked); }
 .rt { pointer-events: none; }
@@ -3357,11 +3375,14 @@ button.mp-chip:is(:hover, :focus-visible) { border-color: var(--accent-line); ba
   .mp-view:not(.is-zoomed) .mp-name { display: none; }
   /* Whole, the map is too short to float the search on: it goes above it. */
   .mp-stage { display: flex; flex-direction: column; }
-  .mp-find { position: static; order: -1; width: auto; margin: 0 var(--sp-3) var(--sp-2); padding-right: calc(var(--ctl-sm) * (3 + var(--rt-n, 0)) + var(--sp-3)); }
+  .mp-find { --fd-r: calc(var(--ctl-sm) * (3 + var(--rn-n, 0) + var(--rt-n, 0)) + var(--sp-3)); position: static; order: -1; width: auto; margin: 0 var(--sp-3) var(--sp-2); padding-right: var(--fd-r); }
+  /* What it finds takes the Map's width, under the zoom's buttons: a row's state and place fit. */
+  .mp-found { margin-right: calc(-1 * var(--fd-r)); }
   /* The focus's line takes the whole width, the zoom's three buttons over its top right corner:
      its name beside them, whole (it wraps) with one thing's area under it as the card writes it
      (design/107, A), then ‹ i of n › and the way out (that at the right) on one row below them. */
   .mp-find.mp-focus { flex-wrap: wrap; width: auto; max-width: none; padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); }
+  .mp.is-full .mp-find { --fd-r: calc(var(--ctl-sm) * (3 + var(--rn-n, 0) + var(--rt-n, 0)) + var(--sp-3) + var(--sp-2)); right: calc(var(--sp-3) + var(--fd-r)); }
   .mp.is-full .mp-find.mp-focus { right: var(--sp-3); padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); }
   .mp-focus-t { flex-basis: 100%; min-height: calc(var(--ctl-sm) - var(--sp-1)); padding-right: calc(var(--ctl-sm) * (3 + var(--rt-n, 0)) + var(--sp-2)); }
   .mp:has(.rn-mode) .mp-focus-t { padding-right: calc(var(--ctl-sm) * (4 + var(--rt-n, 0)) + var(--sp-2)); }   /* and «Your run» among the zoom's */
