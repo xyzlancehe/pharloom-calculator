@@ -38,7 +38,8 @@ Red Memory: Tut_04). sceneHosts lists every such scene with its rooms (Hornet's 
 
 When (journalWhen, 21-Oct-2026, design/00-study.md): each placed enemy's world, by the nearest switch
 above it (a TestGameObjectActivator testing blackThreadWorld alone, the scenes' «Normal World» and
-«Black Thread World»; a DeactivateIfPlayerdataTrue / False on it) or its scene's loaders (every
+«Black Thread World»; a DeactivateIfPlayerdataTrue / False on it; the FSM that puts the Craw Jurors
+in Greymoor while the Court of Craws is in session, in_world_only) or its scene's loaders (every
 SceneAdditiveLoadConditional that loads it tests blackThreadWorld the same way: Hang_04_boss, the
 Forum's arena, only before Act 3), or a memory (Act 3: the Elegy of the Deep's, the Red Memory); and
 the BattleScene above it when it only comes in an arena's waves.
@@ -306,6 +307,27 @@ def world_of(groups):
     return vals.pop() if len(vals) == 1 else None
 
 
+def in_world_only(d):
+    """Whether an FSM (a PlayMakerFSM's typetree) keeps its own object off before Act 3. The template
+    of the Court of Craws («Deactivate?», nine objects in five scenes of Greymoor, read on
+    28-Dec-2026 with tools/read-fsm.py): its first state tests blackThreadWorld (false: FINISHED)
+    and then a second flag, CrowCourtInSession, and its «Set Active» says what the object is while
+    both hold; it's the opposite otherwise. True, the Craw Jurors: Act 3 only, until Crawfather is
+    beaten (GameManager's StartAct3 and TimePasses set the flag only in Act 3 and clear it after
+    defeatedCrowCourt). False, the Craws they replace: there before Act 3 and again after him, so in
+    both. None: another FSM, which this can't tell."""
+    f = d['fsm']
+    var = {v['name']: v['value'] for v in f['variables']['boolVariables']}
+    first = next((s for s in f['states'] if s['name'] == f['startState']), None)
+    if not first or 'Set Active' not in var:
+        return None
+    a = first['actionData']
+    tests = [n.split('.')[-1] for n in a['actionNames']]
+    if tests != ['PlayerDataBoolTest'] * 2 or [x['value'] for x in a['fsmStringParams']][:1] != [WORLD]:
+        return None
+    return bool(var['Set Active'])
+
+
 def scan(game, proper):
     """Every scene read once: where (key → scene → enemies placed), hp (key → health → how many),
     other (key → scene → {'record' | 'spawn': how many components}), how many records, loads (a
@@ -316,15 +338,15 @@ def scan(game, proper):
     The switches read: a TestGameObjectActivator (it sets activateGameObject active when its test
     passes and deactivateGameObject when it fails: Assembly-CSharp, TestGameObjectActivator.Evaluate)
     whose every group tests blackThreadWorld the same way, the scenes' «Normal World» and «Black
-    Thread World»; a DeactivateIfPlayerdataTrue / False on blackThreadWorld; a
-    SceneAdditiveLoadConditional's tests, for the scene it loads."""
+    Thread World»; a DeactivateIfPlayerdataTrue / False on blackThreadWorld; the Court of Craws' FSM
+    (in_world_only); a SceneAdditiveLoadConditional's tests, for the scene it loads."""
     aa = os.path.join(game, 'Hollow Knight Silksong_Data', 'StreamingAssets', 'aa', 'StandaloneLinux64')
     scenes = os.path.join(aa, 'scenes_scenes_scenes')
     bundles = {f: os.path.join(dp, f) for dp, dn, fn in os.walk(aa) for f in fn if f.endswith('.bundle')}
     mono = next(p for f, p in bundles.items() if f.endswith('_monoscripts.bundle'))
     CLS = {o.path_id: o.read().m_ClassName for o in UnityPy.load(mono).objects if o.type.name == 'MonoScript'}
     sid = {v: k for k, v in CLS.items() if v in ('EnemyJournalRecord', 'HealthManager', 'CustomSceneManager', 'MaggotRegion', 'TestGameObjectActivator',
-                                                   'DeactivateIfPlayerdataTrue', 'DeactivateIfPlayerdataFalse', 'BattleScene', 'SceneAdditiveLoadConditional')}
+                                                   'DeactivateIfPlayerdataTrue', 'DeactivateIfPlayerdataFalse', 'BattleScene', 'SceneAdditiveLoadConditional', 'PlayMakerFSM')}
     SWITCH = {sid[c] for c in ('TestGameObjectActivator', 'DeactivateIfPlayerdataTrue', 'DeactivateIfPlayerdataFalse', 'BattleScene', 'SceneAdditiveLoadConditional')}
     # EnemyDeathEffects is abstract: the components placed are its subclasses (Regular, NoEffect…).
     DEATH = {k for k, v in CLS.items() if v.startswith('EnemyDeathEffects') and v != 'EnemyDeathEffectsProfile'}
@@ -350,6 +372,7 @@ def scan(game, proper):
     other = defaultdict(lambda: defaultdict(dict))   # key → scene → object → (its name, its kinds)
     loads = defaultdict(set)       # a scene off the map → the scenes whose components name it
     cls = defaultdict(lambda: defaultdict(Counter))   # key → scene → (act, arena, flag) → how many
+    court = 0                      # the objects the Court of Craws' FSM switches
     loader_act = defaultdict(set)  # a scene → the worlds its loaders load it in (True: Act 3)
     names = sorted(f[:-7] for f in os.listdir(scenes) if f.endswith('.bundle'))
     off = [n for n in names if n not in proper]
@@ -391,6 +414,12 @@ def scan(game, proper):
                     if d.get('sceneNameToLoad'):
                         loader_act[d['sceneNameToLoad'].lower()].add(w)
                 continue
+            if s == sid['PlayMakerFSM'] and WORLD.encode() in o.get_raw_data() and b'Set Active' in o.get_raw_data():
+                d = o.read_typetree()
+                only = in_world_only(d)
+                court += only is not None
+                if only:
+                    world[d['m_GameObject']['m_PathID']] = 3
             if s in DEATH:
                 d = o.read_typetree()
                 p = d.get('journalRecord') or {}
@@ -449,6 +478,8 @@ def scan(game, proper):
         if i % 50 == 0:
             print(f'{i}/{len(names)} {name}', file=sys.stderr, flush=True)
     other = {k: {s: {go: (n, sorted(ks)) for go, (n, ks) in c.items()} for s, c in v.items()} for k, v in other.items()}
+    if not court:
+        sys.exit("extract-journal-rooms: no FSM reads like the Court of Craws' any more: in_world_only needs reading again")
     acts = {s: (3 if w.pop() else 1) for s, w in loader_act.items() if len(w) == 1 and None not in w}
     return dict(where), dict(hp), other, len(set(RECORD.values())), dict(loads), {k: dict(v) for k, v in cls.items()}, acts
 

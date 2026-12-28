@@ -61,6 +61,7 @@ const { names } = require('./names.js');
 const { write } = require('./emit.js');
 const W = require('./wiki.js');
 const { markKeys } = require('./mark-keys.js');
+const GATES = require('./room-gates.js');
 
 const fail = (m) => { console.error('gen-requires: ' + m); process.exit(1); };
 const lower = (s) => String(s || '').toLowerCase();
@@ -92,6 +93,12 @@ const F = require('../js/savefile.js');
 function extraOf(c) {
   const i = SP.EXTRAS.findIndex((x) => JSON.stringify(x[2]) === JSON.stringify(c));
   return i >= 0 ? 'extra:' + i : fail(`no extra is had by ${JSON.stringify(c)}`);
+}
+
+// The Old Hearts that aren't Nyleth's (js/collectibles.js PIECES).
+function otherHearts() {
+  const l = CO.PIECES.map((p, i) => [p, i]).filter(([p]) => p[0] === 'old-heart' && p[2][1] !== 'CollectedHeartFlower');
+  return l.length === 3 ? l.map(([, i]) => 'piece:' + i).join(',') : fail(`${l.length} Old Hearts that aren't Nyleth's, not 3`);
 }
 
 /* EVENTS: what else has to have happened, each by the person, place or thing it's about (its game
@@ -131,6 +138,10 @@ const EVENTS = {
   'gilly-1': ['pe:gilly', 'npc:gilly:ant_05c', ['is', 'gillyLocation', 1]],
   'gilly-3a': ['pe:gilly', 'npc:gilly:bone_east_18', ['is', 'gillyLocationAct3', 1]],
   'gilly-3b': ['pe:gilly', 'npc:gilly:bone_east_24', ['is', 'gillyLocationAct3', 3]],
+  /* What gets Seth up again after Nyleth: another Old Heart's fight won from then on (tools/gen-people.js
+     LATER: SethTravelCheck, called by the FSM heart_death_outro; Shrine_Guardian_Seth.wiki). One won
+     before doesn't count, so it's met by where he is. Its pin, the three hearts that aren't Nyleth's. */
+  'other-heart': ['text:MQ_BLACKTHREAD_5_NAME', otherHearts(), ['min', 'SethNpcLocation', 1]],
   // The Green Prince's cell opened (js/spots.js EXTRAS lock of Dust_02, UnlockedDustCage; Green_Prince.wiki).
   'prince-freed': ['pe:green-prince', 'npc:green-prince:dust_02', ['flag', 'UnlockedDustCage']],
   // Eva's first gift: the Hunter Crest evolved (js/spots.js EXTRAS eva).
@@ -158,6 +169,10 @@ const EVENTS = {
   'pilby-met': ['pe:little-pilgrim-n', 'npc:little-pilgrim-n:bonetown', ['flag', 'pilbyMeetConvo']],
   // The second Skull Tyrant on its way to Bone Bottom (js/spots.js BOSSES more.coming).
   'tyrant-invades': ['foe:skull-tyrant', 'boss:skull-tyrant-bone-bottom', ['any', ['flag', 'skullKingWillInvade'], ['flag', 'skullKingInvaded']]],
+  // Seth in Fleatopia (GameManager.TimePasses sends him on to the Bay from there).
+  'seth-flea': ['pe:seth-npc', 'npc:seth-npc:aqueduct_05_festival', ['flag', 'SethJoinedFleatopia']],
+  // Seth met in Shellwood, then on to the Grand Gate (his spots' FSM Location: + 1 after each talk).
+  'seth-2': ['pe:seth-npc', 'npc:seth-npc:shellwood_20', ['min', 'SethNpcLocation', 3]],
   'seth-met': ['pe:seth-npc', 'npc:seth-npc:greymoor_02', ['flag', 'MetSethNPC']],
   // Areas visited (the wishes' tests: Volatile Flintbeetles, A Lifesaving Bridge, Balm for the Wounded…).
   'visited-shellwood': ['area:SHELLWOOD', null, ['flag', 'visitedShellwood']],
@@ -655,10 +670,16 @@ function areaReqs(area) {
   const derived = deriveMarks();
   // node tools/gen-requires.js --derived: what's derived per mark and wish, to read HAND against.
   if (process.argv[2] === '--derived') { console.log(JSON.stringify({ marks: derived, wishes: deriveWishes() })); return; }
+  // What its room asks (tools/room-gates.js), and Act 3 with a Silk Soar nothing else stands in for.
+  const NEEDS_OF = GATES.roomNeeds(globalThis.SS.graph), DOORS = GATES.doors(globalThis.SS.graph);
+  for (const [key, m] of MARKS_ALL) {
+    for (const ref of (m.scene && NEEDS_OF[GATES.roomOfPart(m.scene, DOORS)]) || []) (derived[key] = derived[key] || []).push({ ref, why: 'its room' });
+    if (!(m.act >= 3) && (derived[key] || []).some((x) => x.ref === 'art:silk-soar')) derived[key].unshift({ ref: 'act:3', why: 'the Silk Soar' });
+  }
   // Each mark's own Act, when it's later than its area's (tools/mark-keys.js, js/spots.js AREA_ACT, ROOM_ACT).
   for (const [key, m] of MARKS_ALL) {
     const area = m.scene ? R.areaOf(m.scene) : null;
-    const act = m.act || (m.scene && (SP.ROOM_ACT || {})[lowerScene(m.scene)]) || 1;
+    const act = m.act || (m.scene && ((SP.ROOM_ACT || {})[lower(m.scene)] || (SP.ROOM_ACT || {})[lowerScene(m.scene)])) || 1;
     if (act > (((SP.AREA_ACT || {})[area]) || 1)) (derived[key] = derived[key] || []).unshift({ ref: 'act:' + act, why: 'its Act' });
   }
   let dropped = 0;
@@ -1114,6 +1135,13 @@ const HAND = {
   'extra:6': ['key:apostate'],
   // Choral Commandment: Choral_Commandment.wiki row 4 (Silk Soar or a precise jump with Faydown Cloak); tools/gen-spots.js EXTRA_ACT; Choral_Commandment.wiki row 4
   'extra:9': ['art:silk-soar|a', 'art:faydown-cloak|b'],
+  // The wall and the hidden corner of the same room (Whiteward.wiki: the Silk Siphon's, reached that way alone)
+  'extra:747': ['art:silk-soar|a', 'art:faydown-cloak|b'],
+  'extra:1416': ['art:silk-soar|a', 'art:faydown-cloak|b'],
+  // The hidden corner of the Unravelled's pit: its boss's key (The_Unravelled.wiki Location)
+  'extra:1413': ['key:surgeon'],
+  // Passing of the Age's tablet over the Pale Lake: Putrified_Ducts.wiki ("can use Silk Soar to access a secret area"); Passing_of_the_Age_(Wish).wiki
+  'giver:aqueduct_05': ['art:silk-soar'],
   // Choral Commandment: js/spots.js EXTRAS[10] more { shop: jubilana, price 180, after: Save City Merchant Bridge }; Choral_Commandment.wiki row 3
   'extra:10': ['wish:Save City Merchant Bridge'],
   // Rune Harp: Rune_Harp.wiki row 1 (requires Needolin)
@@ -1355,6 +1383,8 @@ const HAND = {
   'npc:enclave-pilgrim-act2:song_enclave': ['ev:songclave-2'],
   // Pilgrim Preacher: js/people.js (enclaveLevel); Pilgrim_Preacher.wiki
   'npc:enclave-pilgrim-act2-large:song_enclave': ['ev:songclave-1', 'boss:lace-the-cradle'],
+  // Dejected Pilgrim: js/people.js PEOPLE enclave-pilgrim-act3 here.song_enclave; Dejected_Pilgrim.wiki
+  'npc:enclave-pilgrim-act3:song_enclave': ['ev:songclave-3|a', 'act:3|b'],
   // Worried Pilgrim: Worried_Pilgrim.wiki
   'npc:enclave-pilgrim-large-act3:song_enclave': ['art:silk-soar', 'ev:sentinel-woken'],
   // Pondcatcher Reed: Pondcatcher_Reed.wiki; js/people.js PEOPLE fisher-npc
@@ -1456,9 +1486,13 @@ const HAND = {
   // Mister Mushroom: js/quests.js FROM Mr Mushroom (Aqueduct_05); Mister_Mushroom_(Silksong).wiki; js/spots.js TASKS 90-96; Mister_Mushroom_(Silksong).wiki
   'npc:mr-mushroom:cradle_destroyed_challenge_01': ['took:Mr Mushroom', 'ev:mushroom-6'],
   // Seth: Shrine_Guardian_Seth.wiki; js/people.js at SethJoinedFleatopia
-  'npc:seth-npc:aqueduct_05_festival': ['wish:Flea Games'],
-  // Seth: Shrine_Guardian_Seth.wiki
-  'npc:seth-npc:greymoor_02': ['boss:nyleth'],
+  'npc:seth-npc:aqueduct_05_festival': ['wish:Flea Games', 'ev:seth-met'],
+  // Seth: tools/gen-people.js LATER (SethTravelCheck, heart_death_outro, TimePasses); Shrine_Guardian_Seth.wiki
+  'npc:seth-npc:greymoor_02': ['boss:nyleth', 'ev:other-heart|a', 'everbloom|b'],
+  // Seth: tools/gen-people.js LATER (his spots' FSM Location); Shrine_Guardian_Seth.wiki
+  'npc:seth-npc:coral_10': ['ev:seth-2'],
+  // Seth: tools/gen-people.js LATER (GameManager.TimePasses)
+  'npc:seth-npc:bay_01': ['ev:seth-flea', 'ev:bay-attack', 'took:Bay Final Treasure'],
   // Seth: Shrine_Guardian_Seth.wiki
   'npc:seth-npc:shellwood_20': ['ev:seth-met'],
   // Sherma: js/people.js PEOPLE sherma here.belltown; Sherma.wiki

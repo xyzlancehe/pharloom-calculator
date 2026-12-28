@@ -6,9 +6,10 @@
    Memory Lockets, Craftmetal, Pale Oil and the Lost Fleas, and the enemy gauntlets. In a save, only what's missing by
    default (or everything, ticked where you have it), and what belongs to a later Act than
    yours dimmed; without one, the whole list, as a guide. The exact spot (which room) comes with
-   the map. Two tabs (design/03-redesign.md, step 5, the restructure): the road to the next Act,
-   drawn as a route of what's left (in Act 3, the road to its end: its main objectives), and the 100% with
-   how it splits and the rest; the one used last opens (prefs.pgTab). Over them, where you are
+   the map. Four tabs (design/03-redesign.md, step 5, the restructure; 5b): the road to the next Act,
+   drawn as a route of what's left (in Act 3, the road to its end: its main objectives), the 100% with
+   how it splits and the rest, Tasks, and the game's achievements (js/app-feats.js); the one used
+   last opens (prefs.pgTab). Over them, where you are
    among the three Acts (step 5, at first sight). Shares SS.app with js/app.js (see there). */
 (() => {
   'use strict';
@@ -36,12 +37,14 @@
     return same.length > 1 ? `${name} ${num(same.indexOf(g) + 1)}` : name;
   };
   const R = SS.rooms;
-  /* How far a missing piece is from your bench, in rooms (js/rooms.js: the game's doors and the
-     stations you've opened), for the pieces the save keeps in a room; set per render. */
+  /* How far a missing piece is from Hornet, by the way there (js/paths.js farFrom: the rooms, their
+     doors and the stations you've opened), for the pieces with a room; set per render. awayMark: a
+     mark of the Map's, at its own place in the room. */
   let away = () => null;
-  /* Nearest first, when chosen: the missing rows by rooms from the bench, the ones with no room
+  const awayMark = (m) => (!m || !m.scene ? null : away(m.scene, App.markFar ? m : null));
+  /* Nearest first, when chosen: the missing rows by the way from Hornet, the ones with no room
      (a wish, an ability) after them in their own order. */
-  const dist = (x) => { const scene = !x.got && (x.scene || spotScene(x.mark)); return scene ? away(scene) : null; };
+  const dist = (x) => { const scene = !x.got && (x.scene || spotScene(x.mark)); return scene ? away(scene, onMapNow().get(x.mark)) : null; };
   const nearFirst = (rows) => (!prefs.pgNear ? rows
     : rows.map((x, i) => ({ x, i, d: dist(x) })).sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity) || a.i - b.i).map((e) => e.x));
 
@@ -558,7 +561,7 @@
   function taskPin(g) {
     const marks = onMapNow();
     const own = App.game(), done = new Set(own ? own.quests : []), taken = new Set((own && own.taken) || []);
-    const rooms = (k) => (marks.get(k).scene ? away(marks.get(k).scene) : null);
+    const rooms = (k) => awayMark(marks.get(k));
     return (w, i) => {
       const q = wishQuest(w), at = q ? wishFrom(q, done, taken) : null, from = at && at.mark;
       const giver = from && marks.has(from) ? [from] : [];
@@ -872,7 +875,7 @@
   // A step's marks as a focus of their own, nearest first (pgFocus): a wish's row's, on Tasks or the road.
   function stepFocusOf(i, s, k, onMap = onMapNow()) {
     const id = 'step:' + i + ':' + k;
-    FOCUS.set(id, { keys: s.keys.map((key, n) => ({ k: key, n, d: onMap.get(key) && onMap.get(key).scene ? away(onMap.get(key).scene) : null }))
+    FOCUS.set(id, { keys: s.keys.map((key, n) => ({ k: key, n, d: awayMark(onMap.get(key)) }))
       .sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity) || a.n - b.n).map((e) => e.k), name: s.text });
     return id;
   }
@@ -985,9 +988,9 @@
     /* A step of several things: what's next of it with a place on the Map, each wish where it
        stands now, as its row's pin (rowKeys): the union of their marks, one focus. */
     const keys = of ? of() : todo(r, s, parts(r, s, g)).flatMap((x) => (x.opts ? x.opts : [x])).flatMap(rowKeys);
-    // The nearest to the bench first, in rooms (each mark's room on the Map), the rest as they come.
+    // The nearest to Hornet first, by the way there, the rest as they come.
     const marks = App.mapApi ? App.mapApi.list() : [];
-    const roomsAway = (k) => { const m = marks.find((x) => x.key === k); return m && m.scene ? away(m.scene) : null; };
+    const roomsAway = (k) => awayMark(marks.find((x) => x.key === k));
     return [...new Set(keys)].filter((k) => k && App.mapHas && App.mapHas(k)).map((k, i) => ({ k, i, d: roomsAway(k) }))
       .sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity) || a.i - b.i).map((e) => e.k);
   }
@@ -1285,11 +1288,13 @@
         const x = (done || skipped) && STEP_SAYS[s.id] ? STEP_SAYS[s.id](s) : null;
         body = `<div class="pg-rt-body">${done || skipped ? (x ? `<div class="pg-says">${saysHtml(x)}</div>` : '') : stepCard(r, s, g)}${cur && stale ? `<p class="pg-note is-warn">${esc(t('roadStale'))}</p>` : ''}${cur || guide ? routeParts(r, s, g) : ''}${ps.length && !one ? todoHtml(r, s, ps, g) : ''}</div>`;
       }
+      // The line under a step's title: why it's skipped, or where the Act begins by the Phantom's way.
+      const note = skipped ? t('roadBypassed', { phantom: foeName('phantom') }) : s.bellway ? t('roadBellway', { bellway: t('mapTube_city') }) : '';
       const li = `<li class="pg-rt-st${done ? ' is-done' : skipped ? ' is-skipped' : cur ? ' is-cur' : guide ? '' : ' is-later'}${beside.has(s.id) ? ' is-beside' : ''}"${cur ? ' aria-current="step"' : ''}>${diaHtml(r, s, g, done, `${t('pgPeekStep', { n: num(i + 1) })}: ${stepTitle(r, s)}`)}
           <h3 class="pg-rt-h"><button type="button" class="pg-rt-open" data-act="pgRoute" data-value="${key}" aria-expanded="${open}">
             <img class="pg-rt-art" src="${STEP_ART[s.id] || BOARD}" alt="" loading="lazy">
             <span class="pg-rt-t"><span class="pg-rt-k">${esc(t('pgPeekStep', { n: num(i + 1) }))}${cur ? `<em>${esc(t('pgHere'))}</em>` : ''}</span>
-              <span class="pg-rt-name">${esc(stepTitle(r, s))}</span>${skipped ? `<span class="pg-rt-sub">${esc(t('roadBypassed', { phantom: foeName('phantom') }))}</span>` : ''}</span>
+              <span class="pg-rt-name">${esc(stepTitle(r, s))}</span>${note ? `<span class="pg-rt-sub">${esc(note)}</span>` : ''}</span>
             <span class="pg-rt-n">${mark}</span><span class="disc-ring">${App.chevron(open)}</span></button></h3>${body}</li>`;
       // The other ways go just before the step they lead back to.
       return ways.filter((w) => w.joins === s.id).map((w) => wayHtml(r, w, g, guide)).join('') + li;
@@ -1478,18 +1483,18 @@
     const g = own || (free ? freeView(free) : null);
     marking = !!free;
     const mine = own || (free ? { ...g, act: free.act, doubleJump: g.arts.includes('faydown-cloak') } : null);
-    const from = R.sceneIn(g), w = from ? R.walk(from, g.lit) : null;
-    away = (scene) => (w ? R.steps(from, scene, g.lit, w) : null);
+    const w = SS.paths.farFrom(g);
+    away = (scene, m) => (!w ? null : m ? App.markFar(m, g) : w(scene));
     cur = g;
     const all = things(g);
     const c = g ? CP.count(g) : null;
     const seg = g ? `<div class="seg pg-seg" role="group" aria-label="${esc(t('pgShow'))}">
         <button type="button" data-act="pgShow" data-value="missing" aria-pressed="${!prefs.pgAll}">${esc(t('pgMissing'))}</button>
         <button type="button" data-act="pgShow" data-value="all" aria-pressed="${!!prefs.pgAll}">${esc(t('pgAll'))}</button>
-      </div>${w ? `<div class="seg pg-seg" role="group" aria-label="${esc(t('pgOrder'))}">
+      </div>${w ? `<span class="pg-sort"><div class="seg pg-seg" role="group" aria-label="${esc(t('pgOrder'))}">
         <button type="button" data-act="pgSort" data-value="act" aria-pressed="${!prefs.pgNear}">${esc(t('pgByAct'))}</button>
         <button type="button" data-act="pgSort" data-value="near" aria-pressed="${!!prefs.pgNear}">${esc(t('pgNear'))}</button>
-      </div>` : ''}` : '';
+      </div>${own && App.mapRouteCan && App.mapRouteCan(true) ? `<button type="button" class="pg-route" data-act="mapRoute" aria-label="${esc(t('mapRoute'))}" title="${esc(t('mapRoute'))}">${App.pin}</button>` : ''}</span>` : ''}` : '';
     const theirs = own ? Math.round((App.gameMeta() || {}).completion || 0) : null;
     // The figure alone (Albert: no label, no «it matches»); a line only when the game's figure differs.
     // In a ring that fills with it, as the Journal's Memento (design/20-progress-total-variants.html, A).
@@ -1526,7 +1531,8 @@
     })();
     // How to show the lists goes just over them.
     const controls = g ? `<div class="pg-controls">${seg}</div>` : '';
-    /* The three tabs (design/27b-progress-variants.html, 1 D; Tasks since design/75, 3 A): cards,
+    /* The four tabs (design/27b-progress-variants.html, 1 D; Tasks since design/75, 3 A; the
+       Achievements since design/149, 1 A, js/app-feats.js): cards,
        each with its picture of how far you are; the one used last opens (prefs.pgTab), the Act's
        the first time. As the ARIA tabs pattern: only the selected one is in the Tab order, and the
        arrows, Home and End move to another and select it (the keydown below). On a phone a card
@@ -1552,6 +1558,7 @@
         ${card('100', `<span class="pg-ring" style="--p:${c ? (100 * Math.min(c.max, c.total) / c.max).toFixed(2) : 0}"><span class="pg-total-n"><b>${num(c ? c.total : CP.MAX)}</b><span class="u">%</span></span></span>`,
           t('pg100', { max: num(CP.MAX) + App.pctSpace() }), x(esc(c ? t('pgToGo', { pct: num(Math.max(0, c.max - c.total)) + App.pctSpace() }) : t('pgInCats', { n: num(CP.CATEGORIES.length) }))))}
         ${card('tasks', `<img src="${BOARD}" alt="" loading="lazy">`, t('pgTasks'), g ? `<b>${num(taskList.got)}</b>/${num(taskList.max)}` : num(taskList.max))}
+        ${card('ach', `<img src="${SS.feats.icon('COMPLETION')}" alt="" loading="lazy">`, t('achTitle'), App.featsCount(own))}
       </div>`;
     // How the % splits: one line of the game's whole, in its categories (splitBar).
     const cats = CP.CATEGORIES.map((k, i) => ({ name: t('cat_' + k.id), max: k.max, got: c ? Math.min(k.max, c.categories[i].got) : 0 }));
@@ -1568,6 +1575,7 @@
         <div class="pg-groups is-wide">${hundred}</div>
         <h3 class="pg-part is-crowned">${esc(t('pgBeyond'))}${App.crown('pg-crown')}</h3>
         <div class="pg-groups is-wide">${beyond}</div>`
+        : tab === 'ach' ? App.featsPanel(own)
         : taskList.html;
     sec.innerHTML = `<div class="pg">${brackets}${screenHead(esc(t('navProgress')))}
         ${actsTop(mine, next, c, sum)}
@@ -1579,7 +1587,7 @@
   /* The tabs from the keyboard (the ARIA tabs pattern, selection following focus): Left and Right
      go to the next tab or the one before, wrapping round, Home to the first and End to the last;
      pgTab selects it, repaints and focuses it. */
-  const TABS = ['act', '100', 'tasks'];
+  const TABS = ['act', '100', 'tasks', 'ach'];
   document.addEventListener('keydown', (ev) => {
     const tab = ev.target.closest && ev.target.closest('.pg-tab[role="tab"]');
     if (!tab || ev.altKey || ev.ctrlKey || ev.metaKey) return;
@@ -1606,7 +1614,7 @@
       if (b) b.focus({ preventScroll: true });
     },
     // A step's «See on the map»: the Map on what's left of it (js/app-map.js App.mapFocus).
-    pgFocus(node) { const f = FOCUS.get(node.dataset.value); if (f && f.keys.length) App.mapFocus(f.keys, f.name); },
+    pgFocus(node) { const f = FOCUS.get(node.dataset.value); if (f && f.keys.length) App.mapFocusWay(f.keys, f.name); },
     pgSays(node) {
       const q = document.getElementById(node.getAttribute('aria-controls'));
       if (!q) return;

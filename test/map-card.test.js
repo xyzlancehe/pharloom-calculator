@@ -37,7 +37,7 @@ test('needsOf gathers every source the site has, and reads js/requires.js only w
   assert.match(NEEDS, /own\.needsRead && r\.check != null && \(own\.needs \|\| \[\]\)\.includes\(r\.check\)/);
   // Each once, and nothing for a thing had or taken away.
   assert.match(NEEDS, /if \(seen\.has\(id\)\) return;/);
-  assert.match(NEEDS, /if \(!m \|\| \(g && m\.got\) \|\| \(own && m\.lost\)\) return \[\];/);
+  assert.match(NEEDS, /if \(!m \|\| \(g && m\.got\) \|\| \(own && m\.lost\) \|\| m\.absent === 'gone'\) return \[\];/);
   assert.match(MAP, /App\.mapApi = \{[^}]*needsOf/);
 });
 

@@ -29,6 +29,9 @@
             PlayerDataTestResponse and their parents'). A spot with none is always shown; one an
             FSM alone switches keeps what the components say. js/savefile.js peopleHere says it
             per save; Free mode shows every spot.
+     A spot in a room only Act 3 has (js/spots.js ROOM_ACT) is shown in Act 3 only, whatever its here
+     says (actRoom, below): Gilly's three of Act 3 showed from the start of the game.
+   LATER, after HAND, is where someone who's nowhere now comes next (the Map's search finds them).
    Left out on purpose: a met flag the save has but none of the person's own scripts read
    (MetBelltownDoctor, MetFisherHome*, SeenHalfwayPatron*, MetEnclaveScaredPilgrim,
    bonetownPilgrim*Seen, pilbyKilled): the check can't tie it to them, so they stay with no state.
@@ -196,7 +199,12 @@ const HAND = {
     ward_09: taken('Save Sherma') } },
   SHERMA_PILGRIM: { here: { belltown: any(ACT3, all(flag('belltownCrowdsReady'), is('belltownCrowd', 6))), bone_10: ACT3,
     bone_east_10: NOT_ACT3, bonetown: NOT_ACT3, halfway_01: NOT_ACT3 } },
-  GARMOND: { met: ['metGarmond'], goneBoss: 'lost-garmond', unsure: 'always' },
+  /* His fights beside Hornet lie under seven rooms' Black Thread World (off before Act 3) and three
+     of his others under their Normal World (off in it): read 28-Dec-2026 in every person's object
+     and its parents, the sweep after Gilly's Act 3 spots. The rest go by no Act. */
+  GARMOND: { met: ['metGarmond'], goneBoss: 'lost-garmond', unsure: 'always', here: {
+    bone_09: ACT3, bone_11: ACT3, bone_east_02: ACT3, bone_east_05: ACT3, bone_east_14: ACT3, coral_02: ACT3, shellwood_04b: ACT3,
+    greymoor_07: NOT_ACT3, song_02: NOT_ACT3, song_enclave: NOT_ACT3 } },
   SEAMSTRESS: { met: ['MetSeamstress'] },
   STEEL_SENTINEL: { met: ['SteelSentinelMet'] },
   JUDGE_GATE_PILGRIM: { met: ['metGatePilgrim'], gone: ['blackThreadWorld'] },
@@ -216,9 +224,10 @@ const HAND = {
   MASK_MAKER: { met: ['MetMaskMaker'] },
   SHELLWOOD_WITCH: { met: ['MetWoodWitch'] },
   GOURMAND_SERVANT: { met: ['MetGourmandServant'] },
-  /* Gilly by gillyLocation before Act 3 (0 Ant_05c, 1 Ant_17 once the Citadel's reached), and by
-     gillyLocationAct3 after (0 Bone_East_18, 1 Bone_East_24, 3 Ant_Queen), not while her wish (Ant
-     Trapper) is taken; her FSM (Behaviour's statue checks) decides the rest. */
+  /* Gilly by gillyLocation before Act 3 (0 Ant_05c, 1 Ant_17 once the Citadel's reached, 2 nowhere),
+     and by gillyLocationAct3 in it (0 Bone_East_18, 1 Bone_East_24, 3 Ant_Queen: rooms of Act 3's,
+     actRoom), not while her wish (Ant Trapper) is taken; her FSM (Behaviour's statue checks) decides
+     the rest. */
   GILLY: { met: ['gillyMet'], here: {
     ant_05c: all(NOT_ACT3, is('gillyLocation', 0)), ant_17: all(NOT_ACT3, is('gillyLocation', 1), flag('visitedCitadel')),
     ant_queen: all(is('gillyLocationAct3', 3), not(taken('Ant Trapper'))),
@@ -236,17 +245,99 @@ const HAND = {
     bonetown: all(NOT_ACT3, not(flag('skullKingInvaded')), not(flag('skullKingKilled')), not(flag('visitedCitadel'))) } },
   OLD_STATUE: { met: ['libraryStatueWoken'] },
   SNAIL_SHAMANS: { here: { tut_04: not(flag('CompletedRedMemory')) } },
-  FLEA_LECH: { met: ['CaravanLechMet'], at: [['CaravanLechReturnedToCaravan', false, 'greymoor_24'], ...CAMP], here: { greymoor_24: NOT_ACT3 } },
+  // In Greymoor_24 till freed, in Act 3 too: strung up in its Normal World, on the ground in its Black Thread World (both go once he's back in the caravan).
+  FLEA_LECH: { met: ['CaravanLechMet'], at: [['CaravanLechReturnedToCaravan', false, 'greymoor_24'], ...CAMP] },
   FLEA_TRACKER: { met: ['MetTroupeHunterWild'], at: [['MetTroupeHunterWild', false, 'bellway_aqueduct'], ...CAMP] },
   FLEAMEMBER_SHORT: { met: ['MetCaravanTroupeLeader'], at: CAMP },
   // Varga stays in the caravan at the other two camps, and stands in Fleatopia in Act 3 only.
   FLEAMEMBER_TALL: { met: ['MetCaravanTroupeLeader'], at: [CAMP[0], CAMP[3]], here: { aqueduct_05_caravan: ACT3 } },
   /* Seth by SethNpcLocation (the game's SethNpcLocations: 0 nowhere, 1 Greymoor, 2 Shellwood, 3 the
      Citadel's steps, 4 Fleatopia, 5 the Bay, where he goes from Fleatopia once its way back is open
-     and the scourers' attack won; read 12-Dec-2026: SethJoinedFleatopia stays set at the Bay). */
-  SETH_NPC: { met: ['MetSethNPC'], here: { greymoor_02: is('SethNpcLocation', 1), shellwood_20: is('SethNpcLocation', 2), coral_10: is('SethNpcLocation', 3),
-    aqueduct_05_festival: is('SethNpcLocation', 4), bay_01: is('SethNpcLocation', 5) } },
+     and the scourers' attack won; read 12-Dec-2026: SethJoinedFleatopia stays set at the Bay). All
+     of it Act 3's: he's up again only after Nyleth (LATER). In Fleatopia he sits among the Flea
+     Festival, on from FleaGamesStarted (Aqueduct_05_festival's Caravan_States), so from the Grand Gate
+     he's nowhere till Ecstasy of the End. */
+  SETH_NPC: { met: ['MetSethNPC'], act3: ['greymoor_02', 'shellwood_20', 'coral_10', 'bay_01'], here: { greymoor_02: is('SethNpcLocation', 1), shellwood_20: is('SethNpcLocation', 2), coral_10: is('SethNpcLocation', 3),
+    aqueduct_05_festival: all(is('SethNpcLocation', 4), flag('FleaGamesStarted')), bay_01: is('SethNpcLocation', 5) } },
 };
+
+/* LATER: the Map's search finds who's nowhere now too (Albert's choice, 28-Dec-2026,
+   design/03-redesign.md, step 6s): each person's spots in the order the game puts them
+   there, [scene, past], past the check that says they won't be there any more (none: they still
+   can). With nobody by that name on the Map, those not past are where they come next («Not there
+   yet»), and all of them past, or their gone, is «No longer there». What brings them to each is its
+   Needs (tools/gen-requires.js HAND 'npc:<id>:<scene>', the shops' 'shop:<id>:<n>'), each row with
+   its source there; with none, the card says only the state. The game's side was read on
+   28-Dec-2026 in patch 1.1.33404 (Assembly-CSharp's GameManager.TimePasses, TimePassesElsewhere and
+   SethTravelCheck; the scenes' FSMs by tools/read-fsm.py):
+     · SETH_NPC (Shrine_Guardian_Seth.wiki says the same): SethTravelCheck puts him in Greymoor (0 → 1) with Nyleth beaten
+       (defeatedFlowerQueen); only the end of the other three Old Hearts' fights calls it (the FSM
+       heart_death_outro: Set Coral King, Set Ant Queen, Set Green Prince, not Set Flower Queen), and
+       TimePasses does the same with the Everbloom (HasWhiteFlower). Each talk sends him to the next
+       (each spot's FSM Location, Set New Location: +1), and to Fleatopia with Ecstasy of the End
+       done and the Everbloom; to the Bay from there with the Bay's town defended, its way back
+       broken open and Sea of Sorrow (Bay Final Treasure) taken. He's never past a spot for good.
+     · GILLY (Gilly.wiki): a talk (gillyQueueMovingOn) moves her on at the next rest: gillyLocation + 1 before Act 3
+       (at 2 she's nowhere till it), gillyLocationAct3 + 1 in it, and 3 with the Hunter's Heart.
+     · LITTLE_PILGRIM_N (Pilby): killed by the Skull Tyrant (pilbyKilled), or off to the Pilgrim's Rest
+       with him met (pilbyMeetConvo) and no Rhinogrund loose in it (rhinoRuckus), which he leaves once seen.
+     · BONETOWN_FUNERAL_LEADER: only for Pilby killed (boneBottomFuneral waits on pilbyKilled).
+     · BB_PILGRIM_ROUND, BB_PILGRIM_HORNED: gone when the rests since seen run out (bonetownPilgrim*Count).
+     · HUNTRESS_RUNT: only with Broodfeast not done when Act 3 comes (HuntressRuntAppeared): NEVER.
+     · SONG_KNIGHT: his «Seen» flags start again once all are set: he goes round for good.
+     · the others' past is their here's own: the Act, or the flag that takes them away.
+   MODE: who's only in the other mode's games (Steel Soul or not): never said. ALWAYS_SOMEWHERE:
+   whose spots leave no gap. The run stops at anyone else all of whose spots go by the save. */
+const WENT = (f) => all(flag(f + 'Active'), not(min(f + 'Count', 1)));
+const PILBY_GONE = any(ACT3, flag('pilbyKilled'), flag('pilbyLeftPilgrimsRest'), all(flag('rhinoRuckus'), not(flag('pilbyAtPilgrimsRest'))),
+  all(flag('visitedCitadel'), not(flag('pilbyMeetConvo'))));
+const LATER = {
+  ANT_ENTRY_PILGRIM: [['bone_08', flag('hasDash')]],
+  BB_PILGRIM_HORNED: [['bonetown', any(ACT3, WENT('bonetownPilgrimHorned'))]],
+  BB_PILGRIM_ROUND: [['bone_08', flag('hasDash')], ['bonetown', any(ACT3, WENT('bonetownPilgrimRound'))], ['belltown']],
+  BONETOWN_FUNERAL_LEADER: [['bonetown', any(ACT3, flag('boneBottomFuneralComplete'))]],
+  CARETAKER: [['song_enclave', any(ACT3, min('enclaveLevel', 1))], ['cradle_03', any(ACT3, flag('caretakerSoulSnareConvo'))]],
+  CHURCHKEEPER: [['bonetown', any(ACT3, flag('soulSnareReady'))], ['tut_03', any(ACT3, flag('soulSnareReady'), flag('ChurchKeeperLeftBasement'))]],
+  BELLHART_GREETER: [['belltown', ACT3]],
+  ENCLAVE_PILGRIM: [['song_enclave', ACT3]],
+  ENCLAVE_PILGRIM_ACT2: [['song_enclave', ACT3]],
+  ENCLAVE_PILGRIM_ACT2_LARGE: [['song_enclave', ACT3]],
+  ENCLAVE_PILGRIM_ACT3: [['song_enclave']],
+  ENCLAVE_PILGRIM_LARGE_ACT3: [['song_enclave']],
+  FISHER_NPC: [['belltown'], ['belltown_07'], ['shellwood_01']],
+  BAY_PIRATE_BOSS: [['bay_01_boss', flag('defeatedBayTownAssault')], ['bay_fort_12', ['quest', 'Bay Final Treasure']]],
+  FIXER: [['bonetown', ACT3], ['bone_10']],
+  GILLY: [['bone_east_04c', any(ACT3, flag('visitedHuntersTrail'))], ['bone_east_14b', flag('visitedCitadel')],
+    ['ant_05c', any(ACT3, min('gillyLocation', 1))], ['ant_17', any(ACT3, min('gillyLocation', 2))],
+    ['bone_east_18', min('gillyLocationAct3', 1)], ['bone_east_24', min('gillyLocationAct3', 2)], ['ant_queen']],
+  SETH_NPC: [['greymoor_02', min('SethNpcLocation', 2)], ['shellwood_20', min('SethNpcLocation', 3)], ['coral_10', min('SethNpcLocation', 4)],
+    ['aqueduct_05_festival'], ['bay_01']],
+  HUNTER_FAN: [['bone_15', any(ACT3, flag('nuuEncountered_skullKing'))], ['shellwood_18', any(ACT3, flag('nuuEncountered_splinterQueen'))],
+    ['coral_11', any(ACT3, flag('nuuEncountered_coralDrillers'))], ['coral_29', any(ACT3, flag('nuuEncountered_zapNest'))]],
+  HUNTRESS_RUNT: [['room_huntress']],
+  // Never nowhere while he lives: where he's first met, for when Lost Garmond is beaten.
+  GARMOND: [['greymoor_05']],
+  SONG_KNIGHT: [['cog_10', flag('wokeSongChevalier')], ['hang_02'], ['song_07'], ['song_24'], ['hang_07', ACT3]],
+  HH_PATRON_LEFT: [['halfway_01', ACT3]],
+  HH_PATRON_RIGHT: [['halfway_01', any(ACT3, flag('laceMeetCitadel'))]],
+  LITTLE_PILGRIM_N: [['bonetown', any(ACT3, flag('pilbyKilled'), flag('skullKingKilled'), flag('visitedCitadel'))],
+    ['bone_east_10', any(PILBY_GONE, flag('pilbyInsidePilgrimsRest'))], ['bone_east_10_room', PILBY_GONE]],
+  SNAIL_SHAMANS: [['tut_04', flag('CompletedRedMemory')]],
+  MR_MUSHROOM: [['cradle_destroyed_challenge_01']],
+  // Varga stays in the caravan at the two camps between.
+  FLEAMEMBER_TALL: [['bone_10', min('CaravanTroupeLocation', 1)], ['aqueduct_05_caravan']],
+};
+/* Who this game will never have any more, by a choice made: out of the search, not «No longer there»
+   (they never were). The Solemn Pilgrim with Pilby alive past the Skull Tyrant or the Citadel, and
+   Runt with Broodfeast done (Huntress.wiki). */
+const NEVER = {
+  BONETOWN_FUNERAL_LEADER: all(any(ACT3, flag('skullKingKilled'), flag('visitedCitadel')), not(flag('pilbyKilled'))),
+  HUNTRESS_RUNT: all(['quest', 'Huntress Quest'], not(flag('HuntressRuntAppeared'))),
+};
+// The fields a past or a never reads that none of their own objects does (GameManager's, or another's FSM).
+const LATER_READS = { LITTLE_PILGRIM_N: ['pilbyKilled', 'rhinoRuckus'], BONETOWN_FUNERAL_LEADER: ['pilbyKilled', 'skullKingKilled', 'visitedCitadel'] };
+const MODE = new Set(['GRUBFARMER', 'GRUBFARMER_MIMIC']);
+const ALWAYS_SOMEWHERE = new Set(['BALLOW', 'SHERMA_PILGRIM', 'FLEAMEMBER_SHORT', 'FLEA_LECH', 'FLEA_TRACKER']);
 
 /* Shakra (MAPPER, her own layer, js/spots.js VENDORS.shakra: the 17 rooms she sells in): where she
    is now, spot by spot, as the game decides it (read 24-Oct-2026, patch 1.0.30000, in the scenes,
@@ -366,6 +457,19 @@ const SHOPS = {
   boatbug: { key: 'BAY_BOATBUG', trade: true, here: { bay_01: any(not(flag('UnlockedBaySubmersible')), flag('BoatbugReturned')),
     bay_fort_11: all(flag('visitedKelpCaves'), not(flag('BoatbugReturned'))) } },
 };
+/* The same (LATER) for the vendors and traders a rule says where they are, by their id: who comes
+   back (Shakra, resting at Bellhart or on guard in Act 3 once Trail's End is done; Jubilana; the
+   Boatbug once out of the brig) or waits for something (Frey, the Couriers), and who goes for good. */
+const SHOPS_LATER = {
+  shakra: [['belltown'], ['greymoor_08'], ['shellwood_01']],
+  jubilana: [['song_enclave']],
+  pebb: [['bonetown', any(ACT3, flag('BoneBottomShopKeepLeft'))]],
+  mort: [['bone_east_10_room', ACT3]],
+  'mottled-skarr': [['ant_merchant', flag('antMerchantKilled')]],
+  frey: [['belltown']],
+  couriers: [['belltown']],
+  boatbug: [['bay_fort_11', flag('BoatbugReturned')], ['bay_01']],
+};
 const ALWAYS = new Set(['forge-daughter', 'grindle', 'druid', 'creige', 'squill', 'gurly']);
 // The fields Shakra's rules read that her scenes' objects don't (the template's, and the property
 // CaravanInGreymoor): tools/extract-people.py reads only the scenes.
@@ -443,7 +547,18 @@ const idOf = (key) => key.toLowerCase().replace(/_/g, '-');
     const stays = (key) => followed(key) || (HAND[key] || {}).stays;
     if (near.length && !(near[1] && near[1][1] - near[0][1] < 0.5) && !stays(near[0][0])) absorb(near[0][0], x[3], 'task:' + i);
   });
-  const PEOPLE = [], VARS = new Set();
+  const PEOPLE = [], VARS = new Set(), LATER_OUT = {};
+  // Who comes later (LATER, SHOPS_LATER), checked as a here is: its rooms theirs, its fields read.
+  const NEVER_OUT = {};
+  const later = (key, id, rows, rooms, reads = []) => {
+    for (const [sc] of rows) if (!rooms.includes(sc)) fail(`LATER.${key}: ${sc} isn't one of their spots (${rooms.join(', ')})`);
+    check(key, { here: Object.fromEntries(rows.filter(([sc, c]) => c && sc !== (DORMANT[key] || {}).scene)), reads: [...reads, ...fieldsIn(['all', ...Object.values((HAND[key] || {}).here || {})])] });
+    if (NEVER[key]) { check(key, { here: { [rows[0][0]]: NEVER[key] }, reads }); NEVER_OUT[id] = NEVER[key]; }
+    LATER_OUT[id] = rows;
+  };
+  // A room only Act 3 has (js/spots.js ROOM_ACT, by its scene or the room it's drawn in): its spots are Act 3's.
+  const actRoom = (sc) => (SP.ROOM_ACT || {})[sc] === 3 || (SP.ROOM_ACT || {})[roomKey(sc)] === 3;
+  const inAct3 = (c) => (!c ? ACT3 : act3Only(c) && fieldsIn(c).includes('blackThreadWorld') ? c : c[0] === 'all' ? all(ACT3, ...c.slice(1)) : all(ACT3, c));
   // Gone also once the boss they become is beaten (HAND goneBoss): that boss's own check, a flag.
   const bossFlag = (foe) => {
     const b = SP.BOSSES.find((x) => x[0] === foe) || fail(`goneBoss: no boss ${foe} in js/spots.js`);
@@ -460,8 +575,15 @@ const idOf = (key) => key.toLowerCase().replace(/_/g, '-');
     used(h);
     const id = idOf(key);
     const art = fs.existsSync(path.join(FIGS, id + '.webp')) ? 'people/' + id : PORTRAIT[key] ? 'journal/' + PORTRAIT[key] : null;
-    const here = Object.entries(h.here || {}).filter(([sc]) => spots.some((sp) => sp[0] === sc));
+    const own = Object.entries(h.here || {}).filter(([sc]) => spots.some((sp) => sp[0] === sc));
+    const here = [...own.map(([sc, c]) => [sc, actRoom(sc) ? inAct3(c) : c]),
+      ...spots.map((sp) => sp[0]).filter((sc) => actRoom(sc) && !(h.here || {})[sc]).map((sc) => [sc, ACT3])];
     const act3 = spots.map((sp) => sp[0]).filter((sc) => (h.act3 || []).includes(sc) || here.some(([s2, c]) => s2 === sc && act3Only(c)));
+    const rooms = [...spots.map((sp) => sp[0]), ...(DORMANT[key] ? [DORMANT[key].scene] : [])];
+    if (LATER[key]) later(key, id, LATER[key], rooms, LATER_READS[key]);
+    else if (!MODE.has(key) && !ALWAYS_SOMEWHERE.has(key) && spots.every(([sc]) => here.some(([s2]) => s2 === sc) || (h.at || []).some((a) => a[2] === sc))) {
+      fail(`${key}: every spot of theirs goes by the save, and nothing says where they come next: LATER, MODE or ALWAYS_SOMEWHERE`);
+    }
     PEOPLE.push({ id, name: titleOf(key), art, spots, met: h.met, gone: goneOf(h).length ? goneOf(h) : undefined, at: h.at, unsure: h.unsure,
       act3: act3.length ? act3 : undefined, here: here.length ? Object.fromEntries(here) : undefined });
   }
@@ -500,6 +622,13 @@ const idOf = (key) => key.toLowerCase().replace(/_/g, '-');
   for (const id of [...Object.keys(SP.VENDORS), ...Object.keys(TRADERS)]) {
     if (!HERE[id] && !ALWAYS.has(id) && !(SP.LEFT || {})[id]) fail(`${id}: a shop no rule says where it is (SHOPS, ALWAYS or js/spots.js LEFT): read its scenes`);
   }
+  for (const [id, rows] of Object.entries(SHOPS_LATER)) {
+    if (!HERE[id]) fail(`SHOPS_LATER: ${id} has no rule that says where they are`);
+    const key = { shakra: 'MAPPER', jubilana: 'CITY_MERCHANT' }[id] || SHOPS[id].key;
+    later(key, id, rows, Object.keys(HERE[id]));
+  }
+  for (const id of Object.keys(HERE)) if (!SHOPS_LATER[id]) fail(`${id} goes by the save, and nothing says where they come next: SHOPS_LATER`);
+  for (const key of [...Object.keys(LATER), ...Object.keys(NEVER)]) if (!LATER_OUT[idOf(key)]) fail(`LATER.${key} is nobody the Map shows`);
   const TRADE = [];
   for (const [id, t] of Object.entries(TRADERS)) {
     const key = t.keys[0], h = HAND[key] || {};
@@ -546,10 +675,14 @@ const idOf = (key) => key.toLowerCase().replace(/_/g, '-');
              (js/spots.js VENDORS: shakra, her 17 spots; jubilana, her 3; pebb, mort,
              mottled-skarr, frey) and the traders (TRADE: couriers); the Forge Daughter,
              Grindle, the Moss Druid and Creige are always there
+     LATER   { id: [[scene, past?]] }: where someone (a person's id or a vendor's) who's nowhere now
+             comes next, in the game's order; past, the check that says not any more (all past:
+             gone for good). js/savefile.js peoplePast says which are, and the Map's search uses it
+     NEVER   { id: check }: who this game will never have, once it holds (peoplePast keeps their id)
      GIVERS  { npc id: 'people/<id>' | null }: the figure of who gives a thing of the 100%
              (js/spots.js PEOPLE), drawn with the herald on it; null: the herald alone
      VARS    the playerData fields those rules read (js/savefile.js keeps them, peopleVars)`,
-  'people', [['PEOPLE', PEOPLE], ['STEP', STEP], ['TRADE', TRADE], ['HERE', HERE], ['GIVERS', GIVERS], ['VARS', [...VARS].sort()]]);
+  'people', [['PEOPLE', PEOPLE], ['STEP', STEP], ['TRADE', TRADE], ['HERE', HERE], ['LATER', LATER_OUT], ['NEVER', NEVER_OUT], ['GIVERS', GIVERS], ['VARS', [...VARS].sort()]]);
   const moving = PEOPLE.filter((p) => p.spots.length > 1);
   console.log(`js/people.js  ${PEOPLE.length} people in ${PEOPLE.reduce((n, p) => n + p.spots.length, 0)} spots, `
     + `${PEOPLE.filter((p) => p.met).length} with a met flag, ${moving.filter((p) => p.at || p.here).length} of ${moving.length} in more than one place with a rule, ${PEOPLE.filter((p) => p.here).length} with spots by the save (here), `

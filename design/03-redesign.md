@@ -52,7 +52,7 @@ the work up reads it first, then the step it's on.
 | 6c | The Map's people: everyone in the world and every place that sells | **Built** (11 Oct) | `30-map-people-variants.html` (kept out of the repo) |
 | 6b | The Map's admin mode (`#view=map&admin=1`): the panel, adding, the save check, hide and delete, the marks | **Built** (11 Oct) | `30-map-admin-variants.html` (kept out of the repo) |
 | 1c | The site's icon: the favicon, the home-screen icon | **Built** (14 Oct) | `72-site-icon-variants.html` (kept out of the repo) |
-| 1d | The donation link (Ko-fi) | **Built** (18 Oct; the caravan flea, 24 Oct; the ask under Your 100%, 30 Nov; the ask in the bar, no flea, 12 Dec) | `94-donate-variants.html`, `94b-donate-variants.html`, `99-support-nudge-variants.html`, `121-kofi-ask-variants.html`, `128-kofi-clear-variants.html`, `128b-kofi-bar-variants.html` (kept out of the repo) |
+| 1d | The donation link (Ko-fi) | **Built** (18 Oct; the caravan flea, 24 Oct; the ask under Your 100%, 30 Nov; the ask in the bar, no flea, 12 Dec; a stop on a phone's bar, 21 Dec) | `94-donate-variants.html`, `94b-donate-variants.html`, `99-support-nudge-variants.html`, `121-kofi-ask-variants.html`, `128-kofi-clear-variants.html`, `128b-kofi-bar-variants.html`, `147-kofi-phone-variants.html` (kept out of the repo) |
 | 1e | Sea of Sorrow's notice (Silksong's free expansion) | **Built** (30 Nov), gone 12 Dec (its place went to the donation's ask, step 1d) | `122-sos-notice-variants.html` (kept out of the repo) |
 | 1f | Your game on your phone: the save from the computer to a phone in a QR code | **Built** (30 Nov) | `124-phone-handoff-variants.html` (kept out of the repo) |
 | 1g | Sea of Sorrow's completion past 100% (107): where its seven points go and how the figure shows (Your game, Progress's ring, card and split bar) | **Built** (12 Dec; Albert chose 1A, 2A) | `126-completion-above-100-variants.html` (kept out of the repo) |
@@ -72,6 +72,11 @@ the work up reads it first, then the step it's on.
 | 1i | Sea of Sorrow is in: a band on the front page, a line under the title | **Built** (13 Dec; Albert chose 1A, 2A, 3C) | `132-sea-mark-variants.html` (drawn, not kept) |
 | 6n | The detail cards, a reelbug's and a Journal entry's: a small screen framed as its tab with its name on the plaque, the picture never larger than its own pixels and beside where it stands, the guide under it | **Built** (15 Dec; first round, 142, set aside: a reelbug's picture blown up twice blurred; second round Albert chose 1A, 2A, 3A, 4A, 5A) | `142-detail-cards-variants.html`, `142b` (drawn, not kept) |
 | 5a | Free mode gets an Act: a box on every road step, main objective and wish; the Act from what's marked, the Map on it | **Built** (15 Dec; Albert chose 1A, 2A, 3A, 4A, 5A, 6A) | `144-free-act-variants.html` (drawn, not kept) |
+| 6o | The Linecaster's three lures: which one each reelbug bites, the one the save has on, a water's card by lure, the Map's Reelbugs switch by lure | **Built** (21 Dec; Albert chose 1A, 2A, 3A, 4A) | `147-lures-variants.html` (drawn, not kept) |
+| 6q | The way to one mark, from its card: the thread, the stations, what's shut, with no save | **Built** (22 Dec; Albert chose 1 A, 2 A, 3 A, 4 A, 5 B) | `152-way-to-variants.html` (drawn, not kept) |
+| 6r | A group's route: from its pin's focus, and the Map's thread with nothing of the 100% on | **Built** (22 Dec; Albert chose 1 B, 2 A, 3 A, 4 A) | `153-group-route-variants.html` (drawn, not kept) |
+| 6s | The Map's search with a save: what's done and who's nowhere now, each with its state | **Built** (28 Dec; Albert chose 1 A, 2 A, 3 A, 4 A) | `155-search-done-variants.html` (drawn, not kept) |
+| 5b | The game's achievements in Progress: where they live, the list, the secret ones, Speed Completion's 30 hours, shared.dat | **Built** (21 Dec; Albert chose 1A, 2A, 3A, 4A, 5A) | `149-achievements-variants.html` (drawn, not kept; the research in [`149-achievements-study.md`](149-achievements-study.md)) |
 
 ## Step 1 · The shell
 
@@ -2020,6 +2025,15 @@ code answering each option, three real saves and Free mode, 1440 and 390; kept o
    Bilewater, each with its source); Act 2 the rest. 308 / 189 / 46 rooms; every mark then has one
    (1,111 / 757 / 198 in Free mode). A mark goes by the later of its own and its room's. Its card
    still says its own Act only. B was showing them under every Act.
+   **22 December 2026** (issue #343: Brightvein's marks said Act 2 and the Clawline): the doors later
+   things open are one table now, `tools/room-gates.js`, each with its Act, what it asks and its
+   source. A room past one takes its Act (ROOM_ACT) and its marks ask what it asks (js/requires.js).
+   Silk Soar's doors, the Ruined Chapel's closed part, the Court of Craws, the diving bell, the Skull
+   Cave, Lugoli's kitchen, the lowest Docks and three rooms of the Slab: 85 marks are later than they
+   said, none earlier. Checked against 94 saves. Of two Acts a card shows the later alone. Not
+   settled, for want of a source, and left as they were: the upper Bilewater (the wiki says the
+   Faydown Cloak, not from which door), Greymoor_17, Shadow_14, Hang_14, Hang_15 and Cog_10 (seen only
+   in saves with the Silk Soar), and the Worried Pilgrim (the wiki says Act 3, the game's data sooner).
 3. **The site's chooser** (`.seg sm`, the diamonds), labelled «Up to / Hasta», first of the legend's
    options; on a phone a line of its own. «Act 1 / Acto 1» is ACT_1_SUPER (`saveAct`), «All /
    Todos» the site's own. B was a boxed line on the map under the zoom, C a select.
@@ -2880,6 +2894,26 @@ and under Your 100%, never both at once; under 1100px the header's "Donate". The
 once when the page opens and on hover, not on each screen. Its clicks are `support` with
 `at: 'bar'`; `frame` ends here. Sea of Sorrow's notice (step 1e) is gone, code, strings and art.
 
+### Fifth round: phones (21 December 2026)
+
+Footworn, 13 to 21 December: phones are 42% of the visitors but made 12 `support` clicks, against
+102 on desktop, about 70 of them the bar's plaque. That plaque works because it's a picture and it's
+always on screen; under 1100px it's hidden, and a phone only has the header's "Donate", which the
+first scroll takes away, and the plaque under Your 100%. `147-kofi-phone-variants.html` (the real
+site, Save 1, at 390, 360 and 1440) drew: 1 · donating on a phone, **A** a stop at the end of the
+tab row, B a plaque hanging from the bar on two silk threads once the header has scrolled away, C
+the header's word turned into a small plaque, D the title's plaque at the bottom of every screen's
+frame. Desktop unchanged in all four.
+
+### Decision (21 December 2026)
+
+A. Under 900px the tab row ends, after a thin rule, with the rosaries over «Donar» / "Donate" in the
+plaque's thin frame (`stopLink` in `js/app.js`, `.nav-stop`): the bar keeps its 60px and stays on
+top, what for in its hover text. The header's link goes there (one ask at a time) and stays only
+from 900 to 1099px, where the bar has room for neither. It steps aside with the bar's when the
+plaque under Your 100% shows. At 360px "Your game" takes two lines, as Progress already does. Its
+clicks are `support` with `at: 'tabs'`.
+
 ## Step 1e · Sea of Sorrow's notice
 
 ### The options (30 November 2026)
@@ -3474,3 +3508,84 @@ the Map doesn't shrink for them until they mark). The 100% tab still reads Free 
 row reads as later. The Inventory's «Start from» (`ctPreset`, `js/app-tools.js`) keeps these
 fields as they are (Albert, the same day: it sets only what the Inventory shows). One string reworded: `pgHereFree` («the road is the guide» no longer held).
 
+## Step 6o · The Linecaster's lures
+
+Albert, 21 Dec: the Linecaster has three lures, and Reelbugs and the Map should show which one each
+reelbug bites. Read again in the game (1.1.33339; `tools/extract-reelbugs.py`'s header): one lure on at a
+time (LinecasterToolState), changed at a bench; the Linecaster's own bites in water, the Lava Lure only in
+lava (the other two burn there, its FSM's Lava Enter) and nothing in water (Lava Lure Fails In Water); the
+Lifeblood Lure only the five that ask for it (Interest Score → Locket Retry draws again). So a species bites
+one lure in a water; Chask bites two, in different waters (its own in water, the Lava Lure in lava). Fourteen
+waters (the kelp caves, Saltbreak Manor) bite different species by lure. What the site had wrong: the 46
+plain ones said no lure, Chask's lava rows had none, a water's card mixed the shares of two lures in one
+list, and a water's mark took a Lifeblood one even without that lure.
+
+`147-lures-variants.html`, over user1.dat's real HTML: 1 · each species' lure, **A** every one in a ring
+by its picture, the Linecaster Lure too (grey, T_cast_reel_lure_basic), with the game's EQUIP_BENCH_MSG_LURES
+under the list, B the ring only for lava and Lifeblood, the page saying the rest; 2 · the lure on, **A**
+by Reelbugs' switches (the Linecaster as the HUD draws it, tiny_tool_icon_cast_reel*) and on a Map card
+whose lure isn't it, B Reelbugs only; 3 · a water's card, **A** a list per lure under its lure, B one list,
+a lure on each row; 4 · the Map's switch, **A** Reelbugs a set like Tools, its caret opening one per lure,
+B three small lure switches beside it. Albert's choice: A in all four.
+
+Built: `js/reelbugs.js` `lureIn`, `luresOf`, `LURES` (`tools/gen-reelbugs.js`); `js/savefile.js` `lure`
+(LinecasterToolState, -1 unknown); `js/app-reelbugs.js` rings, the page's «Bites the» for each lure, the
+`rbOn` pair, `reelMarks` by lure (layers `reel-base`, `reel-lava`, `reel-lifeblood`; Chask's second best mark
+`uncounted`; a water's own mark per lure, `spotOf`), `reelCard` by lure with the lure-on note; `js/app-map.js`
+the three layers in the set `reelbug` (a stored `reelbug` turns into the three, silently), one mark per water
+(`spotOf` in `layout`). The plain lure's ring is `--lure-base`. Strings: `lureBase` (UI_POPUP_LINECASTERLURE),
+`rbBench` (EQUIP_BENCH_MSG_LURES), `rbOr`, `rbLure`, `rbLureOn`. None of Albert's saves has the Lava or the
+Lifeblood Lure yet (all LinecasterToolState 0): the lure on is known from the game's code, to check with a real one.
+
+The same day, a review of all the fishing against the game (Albert: «haz una comprobación a fondo de toda la
+pesca»): the lures, the 241 odds of a species in a group, the junk, the no-bite group, the boss's group, the one-off
+roll (1 to 99), the waters that take no lure and the snagged Psalm Cylinder all read as the site has them. Two
+things didn't. The % was a first cast's odds, and the game makes all that didn't come 1.4 times likelier after
+each draw, until the main menu: over a while 40 of the 60 move 5 points or more at their best water (Muckbaby 62
+to 43) and four best waters change. Albert chose the real share: `tools/gen-reelbugs.js` plays the game's draw
+(`longRun`, 500,000 draws, a fixed seed) and `chance` reads it. And the three one-offs in lava said the Lifeblood
+Lure loses them, when in lava it burns before any draw.
+
+## Step 6q · The way to a mark
+
+`152-way-to-variants.html`, the real Map with two of Albert's saves and none: 1 · the button, **A** «Way there» in
+the card's foot, B round in its head, C none, a faint thread as the card opens; 2 · the other marks, **A** only
+the way's, B the map dimmed; 3 · the rides, **A** the stations on the thread, named, B dotted as the route, C listed
+in the line; 4 · what's shut, **A** bright up to it and faint after, B every shut thing marked, C a count in the line;
+5 · with no save, A from the nearest station, **B** it asks where you are. Albert chose B in 5, A in the rest.
+
+Built in `js/app-map.js` (`wayOf`, `wayTo`, `drawWay`) as a focus. One thing the page didn't tell apart: a wall she
+can break, or a lever on her side, is marked but doesn't dim the thread, as she goes through it now.
+
+## Step 6r · A group's route
+
+`153-group-route-variants.html`, the real Map with one of Albert's saves (Lost Fleas, Memory Lockets, Spool
+Fragments, a Journal area, the Mossberries): 1 · a group's pin opens A with its route drawn, **B** as before, a
+thread in the line draws it; 2 · **A** every stop numbered, B the next five as the route to 100%; 3 · what can't be
+had yet, **A** its mark faint with no number, B off the map; 4 · the Map's thread button with nothing of the 100%
+on, **A** the route of what is, B not there. Albert chose B in 1, A in the rest.
+
+Built in `js/app-map.js` (`mapFocusWay`, `groupStops`, `groupOn`, `legendGroup`) on the route's own engine.
+Found building it: a creature of a gauntlet won or of another Act isn't in its room, so it waits; and 326 stops
+(the caches and the walls) took 1.8 s, so a route goes to the nearest 40 (`js/route.js` nearest).
+
+A list of one's own (things added from their cards, one more group) was drawn the same day with the game's map
+markers (`154-markers-variants.html`, not kept) and dropped by Albert: too confusing for who visits the site.
+
+## Step 6s · The search finds what's done and who isn't there
+
+A player (#355): with a save, «seth» found nothing. The search left out what's done and whoever is nowhere at
+the moment. Albert: that it finds them. `155-search-done-variants.html`, the real Map with a save: 1 · a row had or
+gone, **A** its picture with the map's tick or cross and the state in its small line, B words only, C under a «Completed» title; 2 · many done, **A** what's
+missing first, ten in all, B the done ones folded, C all, scrolling; 3 · someone who isn't there yet, picked, **A** the
+next place they come to and ‹ › the rest, B all their places, C the next alone; 4 · their card, **A** what brings them,
+B the state alone, C a sentence. Albert chose A in the four (28 December 2026).
+
+Built in `js/app-map.js` (`absentOf`, `findables`, `stateWord`): who's nowhere isn't on the Map's list, so no layer,
+count, route or chip knows of them. Where each comes next, in order, and when it's past is `LATER` in
+`tools/gen-people.js`, sourced row by row; who a game will never have is `NEVER`. The slot keeps `peoplePast`.
+Seth's Greymoor comes from the game's code (`GameManager.SethTravelCheck` and `TimePasses`): Nyleth beaten, and
+then another Old Heart or the Everbloom. Two things the page showed on a phone went with it: the field sits clear of the zoom's
+buttons with «Your run» among them, and the list takes the Map's width.
+Found building it: spots in Act 3 rooms shown before Act 3 (Gilly's three, Garmond's fights, the Snail Shamans, the
+Green Prince's Verdania, Mister Mushroom), so any spot in an Act 3 room (`js/spots.js` ROOM_ACT) now waits for it.

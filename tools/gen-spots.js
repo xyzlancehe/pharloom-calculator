@@ -1350,25 +1350,33 @@ for (const x of EXTRAS) {
    Core…), or its room is one only Act 3 has. Those rooms: the map's Act 3 pieces (js/map.js
    PIECES act3: the Cradle, Cogwork Core and Ventrica hub destroyed), the rooms the game's doors
    reach only through them (js/graph.js from Tut_01, the game's first room: the Border Caves and the
-   Nameless Town above), and the areas the game opens only in Act 3 (ACT3_AREAS). A mark with an
+   Nameless Town above) or through a door only Act 3 opens (tools/room-gates.js: the Silk Soar's, as
+   Brightvein's), and the areas the game opens only in Act 3 (ACT3_AREAS). A mark with an
    Act below 3 in such a place stops the run: its Act needs reading. */
 const ACT3_AREAS = {
   ABYSS: 'wiki The Abyss: the diving bell takes the Diving Bell Key, Ballow\'s during «The Dark Below», in Act 3',
   GROVE: 'wiki Verdania: its entrance in Craw Lake opens upon reaching Act 3',
 };
+const GATES = require('./room-gates.js');
+for (const [a, b, act, needs] of GATES.GATES) {
+  if (!(GATES.doors(SS.graph).get(a.toLowerCase()) || new Set()).has(b.toLowerCase())) fail(`room-gates: js/graph.js has no door ${a} ↔ ${b} any more`);
+  if (needs.includes('art:silk-soar') && act !== 3) fail(`room-gates: ${a} ↔ ${b} asks the Silk Soar, Act 3's, and says Act ${act}`);
+}
 const ACT3_ROOMS = (() => {
   const low = (s) => String(s).toLowerCase();
   const G = SS.graph, M = SS.map;
   const late = new Set(M.PIECES.filter((e) => e.act3).map((e) => low(e.s)));
   const isLate = (s) => late.has(low((R.roomOf(s) || {}).scene || s)) || /_destroyed/.test(low(s));
-  const adj = new Map();
-  const link = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
-  for (const [a, bs] of Object.entries(G)) for (const b of bs) { link(low(a), low(b)); link(low(b), low(a)); }
+  const adj = GATES.doors(G);
   if (!adj.has('tut_01')) fail('Tut_01 has no doors in js/graph.js: ACT3_ROOMS needs reading again');
-  const reached = new Set(['tut_01']), todo = ['tut_01'];
-  while (todo.length) for (const n of adj.get(todo.pop()) || []) if (!reached.has(n) && !isLate(n)) { reached.add(n); todo.push(n); }
+  const reached = GATES.reached(adj, GATES.GATES.filter((g) => g[2] === 3), isLate);
   const out = new Set([...adj.keys()].filter((s) => !reached.has(s)));
   for (const s of late) out.add(s);
+  // Scenes of their own no door leads to, Act 3's too: the camp's bench in the Marrow (Bone_10's, under its
+  // «Black Thread World»), Khann's memory (the Elegy of the Deep) and the Festival of the Flea (its wishes).
+  for (const s of ['bone_10_act3_bench', 'memory_coral_tower', 'shellwood_11b_memory', 'aqueduct_05_festival']) out.add(s);
+  // The parts of those rooms the map has apart (Bone_East_27_top, with its bench).
+  for (const s of Object.keys(M.ROOMS)) if (!adj.has(low(s)) && out.has(GATES.roomOfPart(s, adj))) out.add(low(s));
   return out;
 })();
 const act3Only = (scene) => !!scene && (ACT3_ROOMS.has(String(scene).toLowerCase()) || ACT3_ROOMS.has(String((R.roomOf(scene) || {}).scene).toLowerCase())
@@ -2296,7 +2304,7 @@ const TASKS = [], HUNTS = {}, ASKS = {};
        Bugs Adrift          the raft is out on the open sea, on no map: the Boatbug who takes Hornet
          there, as the wish says. Not here: the last stage of Sea of Sorrow, Hatchery Rock, on no map
          either and reached from any of the Seaswimmer's docks. */
-  const line = (i) => { const t = Q.CHAIN['Bay Crest Pt2'].desc, at = (x) => x.split('\n')[i + 2] || fail('MQ_BAY_CREST_PT2_DESC is no longer the riddle of four chimes'); return { es: at(t.es), en: at(t.en) }; };
+  const line = (i) => { const t = Q.CHAIN['Bay Crest Pt2'].desc, at = (x) => x.split('\n')[i + 2] || fail('MQ_BAY_CREST_PT2_DESC is no longer the riddle of four chimes'); return { es: at(t.es), en: at(t.en), key: t.key, line: i + 2 }; };
   const CHIMES = ['bool', 'Bay_Island_Test', 'Chime Sequence'];
   const from = (...qs) => ['any', ...qs.map((q) => ['quest', Q.CHAIN[q] ? q : fail(`no quest ${q}`)])];
   const crest = art('pins/quest_map_icon_round_style');
@@ -2466,6 +2474,16 @@ const JOURNAL = {}, JOURNAL_ACT3 = [];
      'duel'), but he stands under that room's «Normal World» (gating.json people; 13-Dec-2026). */
   if (((GATING.people || {}).library_09 || {}).GARMOND !== 'normal') fail('Library_09 no longer has Garmond before Act 3 only: his duel needs reading again');
   const DUEL = { NAME_GARMOND_ZAZA: { Library_09: [[1, 1]] } };
+  /* The other enemies the game makes at run time (journalHow) have no switch the extractor reads
+     either: one whose every mark is an Act 3 one (BOSSES, or EXTRAS for the Void Masses) is only
+     there in Act 3 (28-Dec-2026, with issue #356). The wiki agrees on each, and the four are named so
+     a change in either list is read again. */
+  const LATE = new Set(J.BOOK.filter((e) => {
+    if (!(SS.journalHow || {})[e.key]) return false;
+    const acts = [...BOSSES.filter((b) => (bookOf((b[4] || {}).of || b[0]) || {}).key === e.key).map((b) => b[3]), ...EXTRAS.filter((x) => x[4] && x[4].key === e.key).map((x) => x[1])];
+    return acts.length && acts.every((a) => a === 3);
+  }).map((e) => e.key));
+  for (const k of ['NAME_BLACK_THREAD_CORE', 'NAME_BLUE_ASSISTANT', 'NAME_GIANT_CENTIPEDE', 'NAME_TORMENTED_TROBBIO']) if (!LATE.has(k)) fail(`${k} isn't Act 3 only by its marks any more: read it again`);
   for (const e of J.BOOK) {
     const out = {};
     let before = false;
@@ -2477,7 +2495,7 @@ const JOURNAL = {}, JOURNAL_ACT3 = [];
         if (gs.some((g) => g.length === 2)) return 1;
         return [...new Set(gs.map((g) => gauntletOf(scene, g[2], g[3])))].sort();
       };
-      const pre = act3Only(scene) || MEMORY.test(scene) ? 0 : side(1);
+      const pre = act3Only(scene) || MEMORY.test(scene) || LATE.has(e.key) ? 0 : side(1);
       const late = hidden3.has(lower(scene)) ? 0 : side(3);
       if (pre) before = true;
       if (pre !== 1 || late !== 1) out[scene] = [pre, late];
@@ -2703,7 +2721,7 @@ const STEPS = [], GOAL_ACT = {};
    `when` is one flag: tools/extract-reelbugs.py RISEN), so what lies under it and wasn't had by then is gone:
    the Far Fields' gauntlet leaves it at 241.8 of Bone_East_LavaChallenge, over the hidden chamber at 190 (14-Dec-2026).
    Not the climb out of the Abyss: its lava is only there coming in from the church above («Check Entry», top1),
-   and from below, by Abyss_13, the shaft is as it was. */
+   and from below, by Abyss_13, the shaft is as it was till Spell Seeker is done, when rubble shuts it (js/rooms.js ABYSS). */
 {
   const FROM_BELOW = new Set(['Abyss_09']);
   const { waters } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'kb', 'data', 'game', 'reelbugs.json'), 'utf8'));
@@ -2841,6 +2859,7 @@ const ACT2_DOORS = [
   ['Shadow_01', 'Aqueduct_04', 'wiki Putrified Ducts: the Bilewater way is opened from within, «the rest ... through the Memorium entrance»'],
   ['Shadow_23', 'Bay_04', 'the one-way wall breaks from the Bay\'s side alone (its bool, bay04_brokeReturnWall, is the one Bay_04 sets: read in both scenes, 12-Dec-2026)'],
   ['Room_Caravan_Spa', 'aqueduct_05_caravan', 'the Flea Caravan settles in Fleatopia only once Hornet has seen it (js/acts.js)'],
+  ...GATES.GATES.filter((g) => g[2] === 2).map(([a, b, , , why]) => [a, b, why]),
 ];
 const ROOM_ACT = {}, AREA_ACT = {};
 {

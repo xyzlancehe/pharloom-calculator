@@ -2264,6 +2264,104 @@ game's four rosary shrines. Left out: the planks and fossils that only stand dur
 escape, and the windows, as in the base game. With no layer for them, no mark: cannons, thread
 memories (a bool each: Bay_Fort_15's, the Manor's two), lore and collapsing floors.
 
+**The achievements** (21 December 2026, feat/achievements; 1.1.33404). The game's 56 (52 and Sea of
+Sorrow's 4), as Progress's fourth tab (design/149-achievements-study.md, the research and the
+choices, all A: a card in Progress, what's left in this game first then a shelf of the earned, the
+secret ones shown and tagged, Speed Completion's 30 hours as a clock, shared.dat as Steam has them).
+The list, its order, the 18 hidden and the pictures come from the game (`tools/extract-achievements.py`,
+in `npm run refresh`'s game-art step; `tools/gen-achievements.js` → `js/achievements.js`, the dump's
+names and conditions); what each asks of a save is `js/feats.js`, read in the game's code where it
+awards them, and the slot keeps the few fields it needs and nothing else did (`game().feats`).
+shared.dat, the account's (where the game writes each one as it awards it), is read too
+(`savefile.js readShared`), from the tab or the import, which rejected it before (40 import-bad in
+December), and kept once (`pharloom.shared`). check-pack checks every achievement in the folder's
+shared.dat is earned in one of its saves: on Albert's 94, all 55. Left open (the study's §6):
+Completion and the challenges take today's completion for the one at the ending; Angler is read as
+the 60 reelbugs given (the memento's save name unseen); which of the 34 map flags the game's 33
+leaves out; Marauder's flag (the town assault, as the Map's mark, or the armada's last fight).
+
+**The route to 100%** (21 December 2026, feat/route-100; 1.1.33339; the study and the numbers in
+`design/151-route-study.md`, Albert's picks all A). A focus of the Map: what of the 100% the switches
+and the Act show and can be had now, and the first step of what waits (a wish's Wishwall or giver
+once nothing holds it back, by `js/requires.js` WISHES and the wishes it waits for; a taken wish's
+errand; the boss, the key, the person), from Hornet's point. `js/route.js`: greedy, then Or-opt
+(runs of 1 to 3 moved, never reversed: a drop goes one way) in at most 200 ms; rooms are the cost,
+stations and the sea one each. The thread goes through the doors: `tools/extract-graph.py` now also
+writes `js/doors.js`, each TransitionPoint placed as `mapPoint` places a point (1,510 of 1,607, the
+rest in scenes the map doesn't draw or well past their room: the sea's triggers). A ride, or a
+doorway whose two sides the map draws apart, is a dotted arc between two rings. The
+next five are numbered on their marks and framed with Hornet; the rest a faint thread with knots.
+Swept over the author's 94 saves with the real page (the study's §9): 92 routes, no error, no leg
+without a way, the longest straight piece 339 px (in the open sea), worked out in 133 ms at worst.
+
+**The way finder** (22 December 2026, fix/route-follows-rooms; 1.1.33339). The route's thread cut
+through walls: it joined door points with straight lines. `js/paths.js` is an engine any feature
+can ask for the way from a point to another (the route; later the way to a thing, your run):
+Dijkstra over the doors' sides, the stations' and the sea stops' points, and inside a room A* over
+its cells as the Map draws it (`tools/gen-shapes.js`, from `kb/data/game/map-drawn.json`'s fill:
+1 px cells, a drawn line dear to cross). Which doors of a room Hornet can walk between comes from
+the game's own colliders (`tools/extract-terrain.py`, `kb/data/game/terrain.json`: layer 8, the
+pieces that move, open or break left out; a lift joins the parts it carries Hornet between), and
+Albert's audit corrects it room by room (`js/way-fixes.js`, `#view=map&ways=1`). The rooms' walks
+are worked out once by the generator (`js/shapes.js`, 508 KB, ~135 KB gzipped). Rules found on the
+way: a piece named for no scene (Slab_03b, the Slab shaft's middle; 18 of them) joins the room its
+name leads to; two scenes with one box are versions of one room (Clover_01b); a stop the Map
+doesn't draw is ridden through (the Dauntilus's escape); a door point the game puts in the rock is
+dear to walk to and is left out of the drawing when going round it would leave the drawing more;
+a station's point is the floor under its pin; a room's little houses are walked past, not over. A
+point lands in the version of a room its game has (the Act 3 Cradle). Checked by sweeps of
+thousands of random ways over six zones of the map, by agents and by hand, and `npm test` (the
+share of a way off the drawing under 1%, every drawn piece a room's). Left: the route's first draw
+on a phone, 1.5 s against 0.4 s before (only the next five legs need the fine way); Albert's audit
+of the 230 rooms; the Fort's Bay_Fort_08 to 13 crosses rock where the game joins them.
+
+*In and out of the Abyss* (22 December 2026, fix/abyss-ways). The ways went down the escape's shaft
+and up it for ever, and the diving bell joined nothing (its ride's scene is a variable, which
+`tools/extract-graph.py` leaves out). Read in the scenes' objects: the bell goes down until Silk Soar
+is had, then there's none below until the Everbloom, when it goes both ways; the shaft (Abyss_09) is
+climbed until Spell Seeker is done, when a wall of rubble shuts its foot, and never gone down (lava).
+`js/rooms.js` ABYSS, CLIMB and `litOf(g)`, which every count and way takes instead of the save's `lit`.
+
+The Flea Caravan is no transport (22 December 2026): its Spa is one scene with a door at each of the
+four stops, and the ways, the route and the counts of rooms went through it from a stop to another.
+The game's way out of it is the one Hornet came in by, and each move of the caravan happens once: a
+way may end in the Spa, never cross it (`js/rooms.js` deadEnd).
+
+**The way to a mark, and what's shut** (22 December 2026, feat/way-to-a-mark; 1.1.33404's files). Every
+card's «Way there» asks the way finder for the way from Hornet to it (step 6q). Being near the thread
+doesn't make a gate be in the way (Wisp Thicket's plank walls aren't), so `tools/extract-terrain.py`
+now draws each moving piece the save keeps alone over the fixed terrain and keeps those that part the
+room (`cuts`, 319; the save's name of the piece, or of the lever or lock whose script points at it);
+`tools/gen-shapes.js` keeps the ones the site has a mark for (`js/shapes.js` cuts, 211 marks), and
+`js/paths.js` from() makes going through one still shut dearer than any way round. Checked on the
+author's 94 saves: of 58,329 things already had, none is behind something it says is shut. Not known:
+the abilities a jump asks for; doors the save keeps by a flag alone; locks on a doorway itself (the
+Slab's), which part no room. Also mended: a door drawn in a little house apart from its room was
+ridden to, not walked (Yarnaby's; 26 rooms had such a pair). A route for any
+group came the same day (step 6r). *Your run through the doors* (22 December 2026, feat/run-thread). The run's thread went straight from one room's
+middle to the next's; it goes by their doors now (`js/paths.js` along, `js/app-run.js` weave), worked out 10 ms at a
+time once the shapes are in. Outside the rooms went 26% of it over 94 saves, 2% now: the boat's crossings, the
+Mist's maze and rooms the Map draws no piece of stay straight. It's the likely way between two rooms, not a record:
+the save keeps only the order they were first walked into.
+
+*Drops* (22 December 2026, fix/one-way-drops). Every walk went both ways, so a way climbed the shaft from
+Bilewater to the Whispering Vaults, a one-way drop. The game marks the walls Hornet can't cling to
+(NonSlider), so a sweep of the 590 scenes simulated her climb from door to door (floors, walls, water,
+updrafts, hooks and bounce pods, a jump of 10 units, then of 14 to leave out the near misses), and each room left was
+drawn and looked at: 14 lines in `js/paths.js` DROPS, under which there's no walk to over it. Eight are
+climbed by Silk Soar (`litOf`'s 'soar'), as its FSM has it: charged on the ground, straight up; six never.
+Not kept: doubtful ones (the Fort's Bay_Fort_06, where hooks may help). By hand: after a patch that
+redraws a room, its row is read again.
+
+*Nearest, by the way there* (22 December 2026, feat/nearest-by-way). The lists that go by nearness (Progress's
+«Nearest first» and its steps, the Journal's nearest place, a group's order on the Map, a reelbug's waters)
+counted rooms, a big one as much as a corridor: against the way finder, 10 to 20% of the pairs of things came the
+wrong way round. `js/paths.js` farFrom(g) goes by the way finder's own graph without the rooms' shapes (176 KB
+gzipped, still loaded only for a way): what walking between two doors costs is `js/walks.js` (15 KB gzipped, split
+from `js/shapes.js`, with the floors and the box its nodes need), and in the first and the last room a straight
+line. 1 to 7% now. It doesn't know what's shut. From a room the Map draws nowhere (Act 3's waking) it goes by the
+first drawn room its doors lead to. The Mist's inner rooms have no way, as in the way finder: last.
+
 In the order that gets something publishable soonest, with the days this site's history
 suggests (it went from the first commit to the live tracker, the map and the Journal in about
 two weeks of September 2026).
@@ -2300,6 +2398,15 @@ two weeks of September 2026).
 8. **Pages and launch** (1–2 days). The generated pages per intent in both languages, the
    sitemap, Search Console. Timing: before Sea of Sorrow if the date firms up, since the wave of
    returning players will search for what's new; and a re-fetch the week it ships.
+9. **More languages** (added 21 December 2026; `design/148-languages-plan.md`). Brazilian
+   Portuguese and Russian first: 31% of the views came from browsers in languages the site didn't
+   speak. **Built, phases A to C**: the engine speaks any number of languages, with English
+   where one lacks a word, and loads a language's packs only while it's in use (`js/i18n.js`
+   `ready()`); the game's text in pt and ru comes from the dump (`tools/gen-lang.js`,
+   `js/lang/*-game.js`), checked by the audit; the site's own 862 strings are written in each
+   (`js/lang/pt.js`, `ru.js`) and reviewed on every screen (the plan's §8); Russian's titles take
+   Cormorant SC's Cyrillic. Both are in the selector and the browser's choice. No pt or ru
+   landing pages for now; **next: two weeks of numbers** decide the next language (D7).
 
 About **18 to 27 days** of work for the whole of it, with a first release after phase 2 (about
 a week). What to decide before phase 0: the repository's name (§5.3), and whether the first
@@ -2586,6 +2693,14 @@ sets activateGameObject active when its test passes and deactivateGameObject whe
   (40, the Coral Tower's, Lost Verdania's, the Abyss's, the Plasmified grubs'). The focus of an
   entry's rooms dims a room the game's Act lacks it in or only a won gauntlet brought it to, and each
   room's card says when it's there.
+  28 December 2026 (issue #356): two ways the Act was missed. Greymoor's Craw Jurors are switched by an
+  FSM of their parent object, not by a component the scan read: on only with blackThreadWorld and
+  CrowCourtInSession, which GameManager sets in Act 3 (StartAct3, TimePasses) and clears after
+  Crawfather; the Craws they replace, off just then, so in both Acts (`in_world_only`). And an enemy
+  made at run time has no switch at all: the Void Mass, the Bell Eater, Plasmified Zango and Tormented
+  Trobbio now take the Act of their own marks (`tools/gen-spots.js` LATE). Checked against every entry
+  the wiki puts in Act 3. Left: once Crawfather is beaten, Greymoor still shows its Craw Jurors in
+  their entry's rooms.
 - **Off the map.** A scene `js/rooms.js roomOf` can't place is given by the rooms that load it or name
   it (a loader, a door), through the ones in between: the Wingmoulds (entry 222, in the Red Memory)
   now have Tut_04, and `SS.sceneHosts` lists every such scene, so Hornet's cocoon in the Bell Eater's
@@ -3079,3 +3194,13 @@ visit ever on a slow 4G, nearly all of it the scripts' 720 KB; a visit past the 
 Pages' `max-age`, which asks for the 80 files again (1.7 s against 0.6 on that 4G); the Map in Free mode
 on a phone, its 2,800 marks («The Map with every mark shown», step B); and the 3.4 MB of the fine
 sheet for Your game's backdrop alone, now behind everything else.
+
+**Your run** (21 December 2026, feat/run-story; design/150-run-story-study.md, Albert's picks A, A, A,
+A). A mode of the Map: the thread through the rooms in the order Hornet first walked in (the save keeps
+it, `pharloom.trail`), and with the game's Auto Saves added (a multiple-file pick, each kept only if it
+belongs to the save, cut down to a few hundred bytes in `pharloom.story`) the map as the game had it at
+each one, played an Auto Save a second, each moment with the thing's picture and game name, the area,
+the hours, the %, the day and what came since the one before. Checked against all four of Albert's
+saves and all 83 Auto Saves: each folder's own kept, none of another game's. Left: Portuguese and
+Russian for its strings (the languages engine, PR #333, wasn't merged when it was built).
+

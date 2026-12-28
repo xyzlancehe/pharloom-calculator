@@ -168,7 +168,9 @@
     return [
       step('bellshrines', rung.filter((b) => b.ok).length, rung.length, { bypassed, shrines: rung }),
       step('grand-gate', done.has('Grand Gate Bellshrines') || g.lastJudge ? 1 : 0, 1, { bypassed, quest: 'Grand Gate Bellshrines' }),
-      step('citadel', 0, 1),
+      // Gone round by the Phantom, whose lift comes up in the Grand Bellway: act2Started is set in
+      // the room past it (Song_20, its Cutscene Control FSM), so the game is still in Act 1 there.
+      step('citadel', 0, 1, { bellway: bypassed }),
     ];
   }
   // The other way in: the Phantom, in place of the steps it skips.

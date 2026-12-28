@@ -23,9 +23,10 @@
 
   // Every key starts with pharloom.: the Hollow Knight site shares this origin (CLAUDE.md).
   const KEY = { prefs: 'pharloom.prefs' };
-  /* The page's own language: es/index.html will be the Spanish copy, with its own address so
-     that search engines index the Spanish too. Read before setLang() rewrites <html lang>. */
-  const PAGE_LANG = document.documentElement.lang === 'es' ? 'es' : 'en';
+  /* The page's own language: es/index.html is the Spanish copy, with its own address so that
+     search engines index the Spanish too (the other languages have no pages: they speak at
+     these addresses). Read before setLang() rewrites <html lang>. */
+  const PAGE_LANG = (I.LANGS.find((l) => l.tag === document.documentElement.lang) || I.LANGS[0]).id;
   /* The page's own screen: each search intent will have a page of its own (phase 8), the whole
      site opened on one screen, and <html data-view> says which. The root pages have none. */
   const PAGE_VIEW = document.documentElement.dataset.view || null;
@@ -62,48 +63,47 @@
   const save = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* no storage */ } };
   App.NF = {};
   const rebuildNF = () => { App.NF = { 0: I.nf(0), 1: I.nf(1), 2: I.nf(2), 3: I.nf(3) }; };
-  const pctSpace = () => (I.current === 'es' ? ' %' : '%');
+  const pctSpace = () => I.pct();
 
   /* ── Preferences ─────────────────────────────────────────────────────── */
   let prefs = { lang: 'en', langChosen: false, view: 'home', tool: 'tools' };
   function loadPrefs() {
     try { Object.assign(prefs, JSON.parse(load(KEY.prefs) || '{}')); } catch (e) { /* corrupt prefs */ }
     // Until someone chooses (selector or link), the browser's language.
-    if (!prefs.langChosen || !['es', 'en'].includes(prefs.lang)) prefs.lang = browserLang();
+    if (!prefs.langChosen || !I.speaks(prefs.lang)) prefs.lang = browserLang();
     if (!VIEWS.includes(prefs.view)) prefs.view = 'home';
     if (!TOOLS.includes(prefs.tool)) prefs.tool = 'tools';
   }
   const savePrefs = () => save(KEY.prefs, JSON.stringify(prefs));
+  // The first of the browser's languages the selector lists (js/i18n.js fromBrowser), else English.
   function browserLang() {
     let list = [];
     try { list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]; } catch (e) { /* no navigator */ }
-    for (const tag of list) {
-      const base = String(tag || '').toLowerCase().split('-')[0];
-      if (base === 'es' || base === 'en') return base;
-    }
-    return 'en';
+    return I.fromBrowser(list);
   }
 
   /* ── The URL and the history ─────────────────────────────────────────── */
   /* The language and the screen travel in the hash with the build, but aren't part of it; nor
-     is admin=1, the Map's admin mode (js/app-map-admin.js), which a reload keeps. */
+     is admin=1, the Map's admin mode (js/app-map-admin.js), nor ways=1, its way finder's test
+     (js/app-map-ways.js), which a reload keeps. */
   function splitHash(hash) {
     const text = String(hash || '').replace(/^#/, '');
     const keep = [];
-    let lang = null, view = null, admin = false;
+    let lang = null, view = null, admin = false, ways = false;
     for (const pair of text.split('&')) {
       if (/^lang=/.test(pair)) lang = pair.slice(5);
       else if (/^view=/.test(pair)) view = pair.slice(5);
       else if (pair === 'admin=1') admin = true;
+      else if (pair === 'ways=1') ways = true;
       // A game handed from the computer (js/handoff.js: #n= from its QR code, #g= from its link) is js/app-handoff.js's.
       else if (/^[ng]=/.test(pair)) continue;
       else if (pair) keep.push(pair);
     }
-    return { build: keep.join('&'), lang: ['es', 'en'].includes(lang) ? lang : null, view: VIEWS.includes(view) ? view : null, admin };
+    return { build: keep.join('&'), lang: I.speaks(lang) ? lang : null, view: VIEWS.includes(view) ? view : null, admin, ways };
   }
   App.build = '';   // the build's share of the hash, as it came (phase 3 encodes it)
   const hashFor = (view = prefs.view) => '#' + App.build + (prefs.lang !== PAGE_LANG ? '&lang=' + prefs.lang : '')
-    + (view && view !== BARE_VIEW ? '&view=' + view : '') + (App.admin ? '&admin=1' : '');
+    + (view && view !== BARE_VIEW ? '&view=' + view : '') + (App.admin ? '&admin=1' : '') + (App.ways ? '&ways=1' : '');
   const here = (hash) => location.pathname + location.search + (hash === '#' ? '' : hash.replace(/^#&/, '#'));
   /* Where you are, which is the screen and what each screen's script registers in
      App.navParts as { get, set }. Back and Forward walk through these; the build isn't a
@@ -191,7 +191,7 @@
     for (const v of VIEWS) { const sec = screenOf(v); if (sec) sec.setAttribute('aria-label', t(VIEW_KEY[v])); }
     /* The language (the sibling's design/29-language-selector.html): what's chosen and a chevron
        (its name on a wide screen, its code on a phone), and under it the site's languages
-       (I.LANGS), each by its own name and a link to this page in it (langPage; inside a frame,
+       (I.LANGS: the live ones, and the one in use if a link brought one that isn't yet), each by its own name and a link to this page in it (langPage; inside a frame,
        where the language changes in place, to where you are). */
     const now = I.LANGS.find((l) => l.id === prefs.lang) || I.LANGS[0];
     const langItem = (l) => `<li><a href="${esc(langPage(l.id) || here(hashFor()))}" lang="${l.tag}" hreflang="${l.tag}"${NT} data-act="lang" data-value="${l.id}"${l === now ? ' aria-current="true"' : ''}>${esc(l.name)}</a></li>`;
@@ -204,13 +204,15 @@
       <div class="mh-tools">
         <div class="langsel">
           <button type="button" class="text-btn lang-btn" data-act="langMenu" aria-haspopup="true" aria-expanded="${langOpen}" aria-controls="lang-menu" aria-label="${esc(t('langGroup') + ': ' + now.name)}" title="${esc(t('langGroup'))}"><span class="lang-name" lang="${now.tag}"${NT}>${esc(now.name)}</span><span class="lang-code" aria-hidden="true">${now.code}</span>${chevron(langOpen)}</button>
-          <ul class="mh-menu" id="lang-menu"${langOpen ? '' : ' hidden'}>${I.LANGS.map(langItem).join('')}</ul>
+          <ul class="mh-menu" id="lang-menu"${langOpen ? '' : ' hidden'}>${I.LANGS.filter((l) => l.live || l === now).map(langItem).join('')}</ul>
         </div>
         <div class="sharesel">
           <button type="button" class="text-btn mh-link share-btn" data-act="share" aria-haspopup="${!shareSheet()}" aria-expanded="${menuOpen === 'share'}" aria-controls="share-menu" title="${esc(t('shareHint'))}">${esc(t('share'))}</button>
           <ul class="mh-menu is-share" id="share-menu"${menuOpen === 'share' ? '' : ' hidden'}>
             <li><button type="button" data-act="shareCopy">${SHARE_ICON.copy}${esc(t('copyLink'))}</button></li>
-            ${shareApps().map((a) => `<li><a href="${esc(a.href)}" target="_blank" rel="noopener" data-share="${a.id}"${NT}>${SHARE_ICON[a.id]}${a.name}</a></li>`).join('')}
+            ${shareApps().map((a) => a.copy
+              ? `<li><button type="button" data-act="shareCopy" data-share="${a.id}"${NT}>${SHARE_ICON[a.id]}${a.name}</button></li>`
+              : `<li><a href="${esc(a.href)}" target="_blank" rel="noopener" data-share="${a.id}"${NT}>${SHARE_ICON[a.id]}${a.name}</a></li>`).join('')}
           </ul>
         </div>
         <a class="text-btn mh-link mh-git" href="${REPO}" target="_blank" rel="noopener" title="${esc(t('footCode'))}"${NT}>${GITHUB}GitHub</a>
@@ -262,6 +264,7 @@
     return [
       { id: 'whatsapp', name: 'WhatsApp', href: 'https://wa.me/?text=' + url },
       { id: 'telegram', name: 'Telegram', href: 'https://t.me/share/url?url=' + url },
+      { id: 'discord', name: 'Discord', copy: true },
       { id: 'reddit', name: 'Reddit', href: `https://www.reddit.com/submit?url=${url}&title=${title}` },
       { id: 'x', name: 'X', href: `https://x.com/intent/post?url=${url}&text=${title}` },
     ];
@@ -271,6 +274,7 @@
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>',
     whatsapp: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>',
     telegram: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>',
+    discord: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>',
     reddit: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"/></svg>',
     x: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>',
   };
@@ -328,7 +332,8 @@
      stays on top, and under Your 100% on the first visit to Your game after a save is read (the
      import sets FRESH_KEY, which the reload carries; leaving Your game spends it) and on every visit
      from Act 3 or once at 100%, when those who click are. Where that one shows, the bar's steps
-     aside: one ask at a time. Under 1100px the header's link is the one instead (css/app.css). */
+     aside: one ask at a time. Under 900px it's a stop at the end of the tabs (stopLink), and from 900
+     to 1099px, where the bar has no room for either, the header's link (css/app.css). */
   const FRESH_KEY = 'pharloom.fresh';
   let fresh = false;
   try { if (sessionStorage.getItem(FRESH_KEY)) { sessionStorage.removeItem(FRESH_KEY); fresh = true; } } catch (e) { /* no ask for the import */ }
@@ -342,16 +347,25 @@
   const askLink = (cls) => `<a class="ask${cls}" href="${KOFI}" target="_blank" rel="noopener" title="${esc(t('supportHint'))}">
       <img src="assets/icons/items/rosaries.webp" alt="" width="111" height="114"><span class="ask-t"><b>${esc(t('support'))}</b><span>${esc(t('supportWhy'))}</span></span></a>`;
   App.askHtml = () => (asking() ? askLink(' hm-ask is-hop') : '');
+  /* On a phone (under 900px) the bar's ask is a stop at the end of its tab row instead: the
+     rosaries over the word, in the plaque's thin frame, what for in its hover text (design/03-redesign.md,
+     step 1d, fifth round). Only one of the two shows, by the width (css/app.css). */
+  const stopLink = (cls) => `<a class="nav-stop${cls}" href="${KOFI}" target="_blank" rel="noopener" title="${esc(t('supportHint'))}">
+      <img src="assets/icons/items/rosaries.webp" alt="" width="111" height="114"><span>${esc(t('support'))}</span></a>`;
   /* The bar's: its rosaries hop once when the page opens, not again on each change of screen. It's
      only rewritten when the language changes, so the focus and the motion aren't lost. */
   let barHopped = false;
   function renderBarAsk() {
-    const old = el.nav.querySelector('.nav-ask');
-    if (asking()) { if (old) old.remove(); return; }
+    const tabs = el.nav.querySelector('.nav-tabs');
+    const old = el.nav.querySelector('.nav-ask'), oldStop = el.nav.querySelector('.nav-stop');
+    if (asking()) { if (old) old.remove(); if (oldStop) oldStop.remove(); return; }
     if (old && old.dataset.lang === prefs.lang) return;
     if (old) old.remove();
-    el.nav.insertAdjacentHTML('beforeend', askLink(' nav-ask' + (barHopped ? '' : ' is-hop')));
+    if (oldStop) oldStop.remove();
+    const hop = barHopped ? '' : ' is-hop';
+    el.nav.insertAdjacentHTML('beforeend', askLink(' nav-ask' + hop));
     el.nav.lastElementChild.dataset.lang = prefs.lang;
+    if (tabs) tabs.insertAdjacentHTML('beforeend', stopLink(hop));
     barHopped = true;
   }
   // Who runs the site, for the legal notice (LSSI art. 10).
@@ -656,9 +670,12 @@
       track('lang', { lang: prefs.lang });
       savePrefs();
       if (page) { persist(); location.href = page; return; }
-      rebuildNF();
-      persist();
-      render();
+      // Its packs first (js/i18n.js ready): at once for English and Spanish.
+      I.ready(prefs.lang, () => {
+        rebuildNF();
+        persist();
+        render();
+      });
     },
     /* Footworn's `share` says how it was sent (`via`: sheet, copy or the app), once it was: opening
        the list, or closing the phone's sheet, isn't one. */
@@ -669,11 +686,12 @@
       navigator.share({ title: t('docTitle'), url: shareLink() }).then(() => track('share', { via: 'sheet' }),
         (e) => { if (!e || e.name !== 'AbortError') headMenu('share'); });
     },
-    shareCopy() {
-      const link = shareLink();
+    shareCopy(node) {
+      const link = shareLink(), app = node && node.dataset.share;
       headMenu('', true);
-      track('share', { via: 'copy' });
-      const done = () => toast(t('linkCopied'));
+      // Discord's entry is `via: discord`, tracked by the click handler below; the plain copy is `copy`.
+      if (!app) track('share', { via: 'copy' });
+      const done = () => toast(t(app === 'discord' ? 'linkCopiedDiscord' : 'linkCopied'));
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, () => prompt(t('copyThis'), link));
       else prompt(t('copyThis'), link);
     },
@@ -686,12 +704,12 @@
   document.addEventListener('click', (ev) => {
     if (menuOpen && !ev.target.closest(MENUS[menuOpen])) headMenu('');
     const app = ev.target.closest('[data-share]');
-    if (app) { track('share', { via: app.dataset.share }); headMenu(''); }
+    if (app) { track('share', { via: app.dataset.share }); if (!app.dataset.act) headMenu(''); }
     /* The donation link, wherever it is: `at` says which (header, bar: the plaque at the right of the
        tabs, ask: the one under Your 100%, footer, about: the About block's answer), and `other` one
        placed nowhere of those. */
     const kofi = ev.target.closest(`a[href="${KOFI}"]`);
-    if (kofi) track('support', { at: kofi.closest('#masthead') ? 'header' : kofi.closest('.nav-ask') ? 'bar'
+    if (kofi) track('support', { at: kofi.closest('#masthead') ? 'header' : kofi.closest('.nav-ask') ? 'bar' : kofi.closest('.nav-stop') ? 'tabs'
       : kofi.closest('.hm-ask') ? 'ask' : kofi.closest('#colophon') ? 'footer' : kofi.closest('#about') ? 'about' : 'other' });
     // The repo's links: the header's, and the footer's three (its code, the star and where to report a bug).
     const git = ev.target.closest(`a[href^="${REPO}"]`);
@@ -730,7 +748,7 @@
     if (h.build && h.build !== App.build) { App.build = h.build; if (App.adoptBuild) App.adoptBuild(); }
     setView(h.view || BARE_VIEW);
     writeUrl(false);
-    render();
+    I.ready(prefs.lang, () => render());
   }
   window.addEventListener('popstate', onHistory);
   window.addEventListener('hashchange', onHistory);

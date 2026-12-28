@@ -121,6 +121,37 @@
     for (const [a, b] of Object.entries(SEA_WAYS)) link(a, b);
     return ride;
   }
+  /* In and out of the Abyss, which no door joins to the rest (read in the game's scenes on
+     22-Dec-2026). Each way is open by its key, one of a game's litOf:
+       bell down   Dock_12's diving bell, to the broken one it leaves in the Abyss: until Silk Soar is
+                   had (hasSuperJump: from then the bell is gone from Abyss_03, and Dock_12's has no
+                   door while Ballow mends it)
+       bell mended with the Everbloom (HasWhiteFlower) both bells have their door: down and up
+       climb       the shaft of the escape, Abyss_09 up to the church in the Deep Docks: until Spell
+                   Seeker is done (Black Thread Pt4 Return), when rubble shuts its foot ("Ascent Complete",
+                   a wall across the shaft). Never down: who comes in from the church falls on the lava
+                   the escape left (Rise Control's Check Entry).
+     So the bell is the only way in, and once it's mended the only way out. */
+  const ABYSS = [
+    ['bell down', 'Room_Diving_Bell', 'Room_Diving_Bell_Abyss'],
+    ['bell mended', 'Room_Diving_Bell', 'Room_Diving_Bell_Abyss_Fixed'],
+    ['bell mended', 'Room_Diving_Bell_Abyss_Fixed', 'Room_Diving_Bell'],
+  ];
+  const CLIMB = ['climb', 'Abyss_09', 'Dock_06_Church'];
+  // What a game has open to travel by: its pins lit (savefile's lit), its ways of the Abyss, and 'soar',
+  // Silk Soar, for the shafts nothing else climbs (js/paths.js DROPS).
+  function litOf(g) {
+    if (!g) return [];
+    const flower = !!g.everbloom, out = [...(g.lit || [])];
+    if (flower) out.push('bell mended');
+    else if (!(g.arts || []).includes('silk-soar')) out.push('bell down');
+    if ((g.arts || []).includes('silk-soar')) out.push('soar');
+    if (!flower && !(g.quests || []).includes('Black Thread Pt4 Return')) out.push('climb');
+    return out;
+  }
+  // Every one there is, for the way finder's nodes and its tool with no game. Not the ways only a part
+  // of the story has: the bell mended and the climb shut, as the world stays.
+  const everyLit = () => [...M.PINS, ...SEA].map((p) => p[0] + ' ' + p[3]).concat(Object.values(BOAT).filter(Boolean), 'bell mended', 'soar');
   /* The scene Hornet is in for a game: her bench's (respawnScene), but inside the Seaswimmer, whose
      own (Bay_Submersible) is on no map, the place it's moored at. By the game's rule (1.1.33339,
      read on 12-Dec-2026): GameMap.GetSceneName takes Bay_Submersible for the scene of the save's
@@ -150,10 +181,11 @@
   /* The places no area of the site names (areaOf: null), by the game's names: the map's Surface
      branch holds the Border Caves (their scenes, Cradle_Destroyed_Challenge_*), and Sea of Sorrow
      has the raft, Hatchery Rock's two scenes (both titled so) and the open water, off the Map. */
-  const PLACE = [[/^Cradle_Destroyed_Challenge/i, { es: 'Cuevas Fronterizas', en: 'Border Caves' }],   // ABOVE_CRADLE
-    [/^bay_raft$/i, { es: 'Balsa de faenantes', en: 'Reelers\' Raft' }],   // BAY_LOCATION_RAFT
-    [/^bay_(armada|treasure_island)$/i, { es: 'Roca Eclosión', en: 'Hatchery Rock' }],   // BAY_LOCATION_ARMADA
-    [/^bay_open_sea$/i, { es: 'Sotomar', en: 'Undersea' }]];   // UNDERSEA
+  const PLACE = [[/^Cradle_Destroyed_Challenge/i, { es: 'Cuevas Fronterizas', en: 'Border Caves', key: 'ABOVE_CRADLE' }],
+    [/^bay_raft$/i, { es: 'Balsa de faenantes', en: 'Reelers\' Raft', key: 'BAY_LOCATION_RAFT' }],
+    [/^bay_(armada|treasure_island)$/i, { es: 'Roca Eclosión', en: 'Hatchery Rock', key: 'BAY_LOCATION_ARMADA' }],
+    [/^bay_open_sea$/i, { es: 'Sotomar', en: 'Undersea', key: 'UNDERSEA' }]];
+  const PLACES = PLACE.map(([, name]) => name);   // exported for the text checks (tools/gen-lang.js, --audit)
   const placeOf = (scene) => (PLACE.find(([re]) => re.test(scene)) || [])[1] || null;
 
   /* The ways out of a scene: its doors, and from a station a save has opened (lit: the map's
@@ -168,6 +200,21 @@
     }
     return by;
   }
+  // Every ride a save has: scene → the scenes it rides to (the open stations of its kind, the sea's).
+  function rides(lit) {
+    const ride = seaRides(lit);
+    for (const list of Object.values(stationsOf(lit))) for (const a of list) ride.set(a, [...(ride.get(a) || []), ...list.filter((b) => b !== a)]);
+    for (const [k, a, b] of [...ABYSS, CLIMB]) if ((lit || []).includes(k)) ride.set(a, [...(ride.get(a) || []), b]);
+    return ride;
+  }
+  // A door that isn't a way (a one-way ride's way back; the Abyss's climb, open by its key: ABYSS).
+  const isClimb = (a, b) => (a === CLIMB[1] && b === CLIMB[2]) || (a === CLIMB[2] && b === CLIMB[1]);
+  const shut = (a, b) => SEA_SHUT[a] === b || isClimb(a, b);
+  /* The Flea Caravan's Spa: one scene with a door at each of its four stops, whose way out goes back
+     where Hornet came in (tools/extract-graph.py). The caravan moves three times in a game, each once:
+     it's no transport, so a way may end in the Spa, never go through it from a stop to another. */
+  const SPA = 'Room_Caravan_Spa';
+  const deadEnd = (scene, start) => scene === SPA && start !== SPA;
   /* Breadth first from a scene: every scene reached, with how many rooms away and the one before
      it on the way. One room per door or per station ride, whatever its size: a count of rooms, not
      a distance. */
@@ -175,14 +222,13 @@
     const start = graphScene(from);
     const seen = new Map();
     if (!start) return seen;
-    const st = stationsOf(lit);
-    const ride = seaRides(lit);
-    for (const list of Object.values(st)) for (const a of list) ride.set(a, [...(ride.get(a) || []), ...list.filter((b) => b !== a)]);
+    const ride = rides(lit);
     seen.set(start, { steps: 0, prev: null });
     const q = [start];
     while (q.length) {
       const x = q.shift(), d = seen.get(x).steps;
-      for (const y of [...(G[x] || []), ...(ride.get(x) || [])]) {
+      if (deadEnd(x, start)) continue;
+      for (const y of [...(G[x] || []).filter((b) => !isClimb(x, b)), ...(ride.get(x) || [])]) {
         if (!seen.has(y) && SEA_SHUT[x] !== y) { seen.set(y, { steps: d + 1, prev: x }); q.push(y); }
       }
     }
@@ -419,6 +465,6 @@
     return best && { x: best.x, y: best.y };
   }
 
-  SS.rooms = { ENTRANCE, MOORINGS, sceneIn, mapScene, placeOf, roomOf, roomPiece, mapPoint, sceneOf, graphScene, walk, steps, path, areaOf, mapVars, rule, mapView, pinsOn, restPoint, benchSeat, SEA, BOAT };
+  SS.rooms = { ENTRANCE, MOORINGS, sceneIn, mapScene, placeOf, roomOf, roomPiece, mapPoint, sceneOf, graphScene, rides, stationsOf, seaRides, ABYSS, CLIMB, isClimb, litOf, everyLit, shut, deadEnd, walk, steps, path, areaOf, mapVars, rule, mapView, pinsOn, restPoint, benchSeat, SEA, BOAT, PLACES };
   if (typeof module !== 'undefined' && module.exports) module.exports = SS.rooms;
 })();

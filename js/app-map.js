@@ -48,7 +48,8 @@
    first: design/03-redesign.md, step 6, the Act filter); Act 3 is everything.
    In a save (or Free mode's marks) what's had is left out; "Show Completed" (prefs.mapHad) brings
    it back, dimmed and ticked (design/03-redesign.md, step 6). A tap
-   on a mark, or on an area's name, opens its card. Hornet sits at your bench, or stands where the
+   on a mark, or on an area's name, opens its card. The search finds what's had and who's nowhere
+   now too (absentOf), each saying its state. Hornet sits at your bench, or stands where the
    game respawns her when the save says she isn't at one (js/app-hornet.js
    walks her there from the previous one). Other screens open the Map on a thing (App.mapShow).
    The marks are placed in percentages of the image, so they follow its zoom. Shares SS.app with
@@ -123,6 +124,8 @@
      the game's walls don't read that small. */
   const PIN = (n) => `assets/map/pins/${n}.webp`, ICON = (n) => `assets/map/icons/${n}.webp`, FACE = (id) => `assets/icons/journal/${id}.webp`;
   const L = (id, name, art) => ({ id, name, art });
+  // A lure's mark among js/spots.js EXTRAS, by the flag that has it (hasLavaLure, HasLocketLure): its name, the game's.
+  const lureAt = (flag) => SP.EXTRAS.findIndex((x) => x[2][0] === 'flag' && x[2][1] === flag);
   const PIECE_NAME = { flea: 'kind_flea', needle: 'cat_needle', 'silk-heart': 'kind_silkHeart', 'old-heart': 'kind_oldHearts', melody: 'kind_melodies' };
   const piece = (k) => L(k, () => (PIECE_NAME[k] ? t(PIECE_NAME[k]) : itemName(k)), pieceIcon(k));
   const LAYERS = [
@@ -183,8 +186,11 @@
     L('wall', () => t('mapExtra_wall'), null),   // the glyph
     L('bead', () => t('mapExtra_beads'), 'assets/icons/extras/rosary-bead.webp'),
     L('masked', () => t('mapExtra_hidden'), null),   // the glyph
-    // Sea of Sorrow's fishing, each species at its best water, and what isn't a species, once each (js/app-reelbugs.js reelMarks).
-    L('reelbug', () => t('navReelbugs'), 'assets/icons/tools/linecaster.webp'),
+    /* Sea of Sorrow's fishing, each species at its best water, and what isn't a species, once each (js/app-reelbugs.js reelMarks):
+       the species by the lure they bite (design/03-redesign.md, step 6o), a layer each in the set Reelbugs, each named
+       there by its lure (`legend`) and elsewhere (a search's line) as Reelbugs. */
+    ...[['base', () => t('lureBase'), 'assets/map/icons/t_cast_reel_lure_basic.webp'], ['lava', () => pick(SP.EXTRAS[lureAt('hasLavaLure')][4]), 'assets/map/icons/t_cast_reel_lure_lava.webp'],
+      ['lifeblood', () => pick(SP.EXTRAS[lureAt('HasLocketLure')][4]), 'assets/map/icons/t_cast_reel_lure_locket.webp']].map(([k, name, art]) => ({ ...L('reel-' + k, () => t('navReelbugs'), art), legend: name })),
     L('reelonce', () => t('rbOther'), 'assets/icons/items/pristine-core.webp'),
     L('cocoon', () => t('mapLayer_cocoon'), PIN('shade_pin')),
     L('journal', () => t('mapLayer_journal'), ICON('hornet_inv_pane_icons_0003_journal')),
@@ -197,6 +203,7 @@
     L('doing', () => t('mapLayer_doing'), 'assets/icons/wishes/hunt.webp'),
   ];
   const LAYER = new Map(LAYERS.map((l) => [l.id, l]));
+  const REEL_LAYERS = ['reel-base', 'reel-lava', 'reel-lifeblood'];
   /* The sets: one switch in the selector for several layers, its caret opening them one by one
      (the sibling's, design/24 there). */
   const SETS = { relics: { name: () => t('mapSet_relics'), art: 'assets/icons/extras/bone-scroll.webp', layers: RELICS },
@@ -204,7 +211,9 @@
     // The two currencies, each with its caches (and the rosaries' loose beads).
     coin: { name: () => t('mapExtra_rosaries'), art: 'assets/icons/items/rosary-string.webp', layers: ['rosaries', 'rosary-cache', 'bead'] },
     shard: { name: () => t('mapExtra_shards'), art: 'assets/icons/items/shard-bundle.webp', layers: ['shards', 'shard-cache'] },
-    abilities: { name: () => t('cat_arts'), art: 'assets/icons/arts/swift-step.webp', layers: ['arts', 'arts-other'] } };
+    abilities: { name: () => t('cat_arts'), art: 'assets/icons/arts/swift-step.webp', layers: ['arts', 'arts-other'] },
+    // The reelbugs, by the lure they bite (step 6o, 4 A).
+    reelbug: { name: () => t('navReelbugs'), art: 'assets/icons/tools/linecaster.webp', layers: REEL_LAYERS } };
   /* The selector's groups, in this order (design/03-redesign.md, step 6, the groups and the
      switches' contents, and the legend's groups: Albert's choices); what counts for the 100% in the
      first two and the Everbloom. Eva's rewards are the Crest pane's; Places is the game's map key
@@ -314,7 +323,8 @@
       prefs.mapDoing = true;
       savePrefs();
     }
-    if (Array.isArray(prefs.mapLayers)) return prefs.mapLayers.flatMap((k) => (k === 'tools' ? ['tools-red', 'tools-blue', 'tools-yellow'] : [k])).filter((k) => LAYER.has(k));
+    // The reelbugs were one layer before they went by lure (step 6o): the three where it was.
+    if (Array.isArray(prefs.mapLayers)) return prefs.mapLayers.flatMap((k) => (k === 'tools' ? ['tools-red', 'tools-blue', 'tools-yellow'] : k === 'reelbug' ? REEL_LAYERS : [k])).filter((k) => LAYER.has(k));
     // The earlier switches (mapKinds, mapPlaces), kept where they said something.
     const on = new Set(FIRST_ON);
     if (Array.isArray(prefs.mapKinds)) for (const k of ['mask-shard', 'spool-fragment', 'memory-locket', 'craftmetal', 'pale-oil', 'flea']) if (!prefs.mapKinds.includes(k)) on.delete(k);
@@ -576,6 +586,15 @@
     : h.kind === 'challenge' ? t('howChallenge', { npc: pick(h.who) }) : h.kind === 'speed' ? t('mapSpeedPrize')
       : h.kind === 'chapel' ? t('mapThroughChapel', { place: pick(h.place), wish: pick(QU.CHAIN[h.wish].name) })
         : h.kind === 'high' ? t('mapHighUp') : '');
+  // Somebody's mark at one of their spots: a vendor's (Shakra's her own layer), a trader's, anyone else's.
+  const vendorMark = (v, scene, i) => (v === 'shakra'
+    ? { key: 'shakra:' + i, layer: 'shakra', scene, got: false, name: pick(HW.NPCS.shakra), npc: 'shakra', draw: (s, ti, k, c) => badge('shakra', portrait('shakra'), s, ti, k, c) }
+    : { key: 'shop:' + v + ':' + i, layer: 'shop', scene, got: false, name: pick(HW.NPCS[v]), npc: v, draw: (s, ti, k, c) => pin('shop', 'pin_shop', s, ti, k, c) });
+  const spotAt = ([, px, py]) => (px != null ? { x: px, y: py } : undefined);
+  const traderMark = (x, sp, i) => ({ key: 'shop:' + x.id + ':' + i, layer: 'shop', scene: sp[0], at: spotAt(sp), got: false, name: pick(x.name), trade: x.note,
+    draw: (s, ti, k, c) => pin('shop', 'pin_shop', s, ti, k, c) });
+  const personMark = (x, sp, now) => ({ key: 'npc:' + x.id + ':' + lower(sp[0]), layer: 'npc', scene: sp[0], act: (x.act3 || []).includes(sp[0]) ? 3 : undefined, at: spotAt(sp), got: false,
+    off: now.met === false, person: x, now, name: pick(x.name), draw: (s, ti, k, c) => badge('npc', img(personArt(x)), s, ti, k, c) });
   // Nothing left to do with a mark: had, or taken away.
   const closed = (m, g) => !!g && (m.got || !!m.lost);
   function things(g, own) {
@@ -689,17 +708,13 @@
     for (const [v, scenes] of Object.entries(SP.VENDORS)) {
       if (vendorGone(own, v)) continue;   // taken away for good (js/spots.js LEFT: the Twelfth Architect)
       // Shakra only where your game has her now (she moves on as Hornet does: js/people.js HERE).
-      if (v === 'shakra') { scenes.forEach((scene, i) => hereNow(own, 'shakra', scene) && add({ key: 'shakra:' + i, layer: 'shakra', scene, got: false, name: pick(HW.NPCS.shakra), npc: 'shakra',
-        draw: (s, ti, k, c) => badge('shakra', portrait('shakra'), s, ti, k, c) })); continue; }
       /* The others too where the game decides it (js/people.js HERE: Jubilana out scavenging or at
          the Memorium, Pebb and Mort gone in Act 3, the Mottled Skarr once killed, Frey from the
          Widow's fall), at their Act 3 point in a game in Act 3 (add, above). */
-      scenes.forEach((scene, i) => hereNow(own, v, scene) && add({ key: 'shop:' + v + ':' + i, layer: 'shop', scene, got: false, name: pick(HW.NPCS[v]), npc: v,
-        draw: (s, ti, k, c) => pin('shop', 'pin_shop', s, ti, k, c) }));
+      scenes.forEach((scene, i) => hereNow(own, v, scene) && add(vendorMark(v, scene, i)));
     }
     // Who buys or sells outside the game's shops (js/people.js TRADE): the Couriers (once both found: HERE), the Moss Druid, Creige.
-    for (const x of PE.TRADE) x.spots.forEach(([scene, px, py], i) => hereNow(own, x.id, scene) && add({ key: 'shop:' + x.id + ':' + i, layer: 'shop', scene,
-      at: px != null ? { x: px, y: py } : undefined, got: false, name: pick(x.name), trade: x.note, draw: (s, ti, k, c) => pin('shop', 'pin_shop', s, ti, k, c) }));
+    for (const x of PE.TRADE) x.spots.forEach((sp, i) => hereNow(own, x.id, sp[0]) && add(traderMark(x, sp, i)));
     // People: the Wishwalls and who offers a wish, each with the wishes still open there.
     const boards = new Map(), givers = new Map();
     for (const [quest, f] of Object.entries(QU.FROM)) {
@@ -778,11 +793,11 @@
     for (const x of PE.PEOPLE) {
       const now = personNow(x, own);
       if (now.gone) continue;
-      for (const [scene, px, py] of x.spots) {
+      for (const sp of x.spots) {
+        const scene = sp[0];
         if (now.where && !now.where.has(lower(scene))) continue;
         if (!hereNow(own, x.id, scene)) continue;
-        add({ key: 'npc:' + x.id + ':' + lower(scene), layer: 'npc', scene, act: (x.act3 || []).includes(scene) ? 3 : undefined, at: px != null ? { x: px, y: py } : undefined, got: false,
-          off: now.met === false, person: x, now, name: pick(x.name), draw: (s, ti, k, c) => badge('npc', img(personArt(x)), s, ti, k, c) });
+        add(personMark(x, sp, now));
       }
     }
     // Other collectibles.
@@ -948,7 +963,7 @@
     const own = App.game(), from = own || (App.freeGame ? App.freeGame() : null);
     // The very game it was made from (a render's one reading, js/app-saves.js): nothing to compare.
     if (cache && from && cache.from === from && cache.lang === prefs.lang) return cache;
-    const stamp = JSON.stringify([own ? [(App.gameMeta() || {}).saved, own.bench, own.pieces.length, own.extras.length, own.visited.length, own.reelGiven.length, own.reelNet.length, (own.reelOnce || []).length]
+    const stamp = JSON.stringify([own ? [(App.gameMeta() || {}).saved, own.bench, own.pieces.length, own.extras.length, own.visited.length, own.reelGiven.length, own.reelNet.length, (own.reelOnce || []).length, own.lure]
       : from, prefs.lang]);
     if (!cache || cache.stamp !== stamp) {
       const g = own || (App.freeView ? App.freeView() : null);
@@ -957,6 +972,38 @@
     cache.from = from; cache.lang = prefs.lang;
     return cache;
   }
+  /* Who's nowhere now, in a save (design/03-redesign.md, step 6s): the marks of the places
+     they come to next (js/people.js LATER, those the save doesn't say are past: absent 'yet', nth
+     their order), or one where they were, gone for good (absent 'gone'). Not among the Map's: only
+     the search finds them and only its focus draws them (layout), so the layers, the counts, the
+     routes and the chips know nothing of them. None for who's on the Map under another mark of
+     that name (Nuu as who asks for her wish, a captain still to fight), nor who this game never has
+     (js/people.js NEVER, or its other mode's), nor when the slot can't say (kept before it was read). */
+  function absentOf({ list, g, own }) {
+    if (!own) return [];
+    const past = new Set(own.peoplePast), SAME = new Set(['npc', 'shop', 'shakra', 'giver', 'person', 'boss']), out = [];
+    const put = (id, there, gone, spots, markAt) => {
+      if (past.has(id) || list.some(there)) return;
+      const rows = (PE.LATER || {})[id], first = rows ? rows[0][0] : spots[0];
+      const next = gone || !rows || !own.peopleRead ? [] : rows.map((r) => lower(r[0])).filter((sc) => !past.has(id + ':' + sc));
+      if (!gone && (!rows || !own.peopleRead)) return;
+      const ms = (next.length ? next : [first]).map((sc) => markAt(spots.findIndex((s) => lower(s) === lower(sc))));
+      const same = list.filter((m) => SAME.has(m.layer) && m.name === ms[0].name && !(m.layer === 'npc' && ms[0].layer === 'npc'));
+      if (next.length ? same.some((m) => !closed(m, g)) : same.length) return;
+      ms.forEach((m, nth) => {
+        const xy3 = own.act === 3 && !m.at && SP.XY[m.key + ':act3'];
+        if (xy3) m.at = { x: xy3[0], y: xy3[1] };
+        out.push({ ...m, absent: next.length ? 'yet' : 'gone', nth, off: !!next.length });
+      });
+    };
+    for (const x of PE.PEOPLE) { const now = personNow(x, own); put(x.id, (m) => m.person === x, now.gone, x.spots.map((s) => s[0]), (i) => personMark(x, x.spots[i], now)); }
+    for (const [v, scenes] of Object.entries(SP.VENDORS)) put(v, (m) => m.npc === v && (m.layer === 'shop' || m.layer === 'shakra'), vendorGone(own, v), scenes, (i) => vendorMark(v, scenes[i], i));
+    for (const x of PE.TRADE) put(x.id, (m) => m.key.startsWith('shop:' + x.id + ':'), false, x.spots.map((s) => s[0]), (i) => traderMark(x, x.spots[i], i));
+    return fixed(out);
+  }
+  const absents = () => { const c = all(); return c.absent || (c.absent = absentOf(c)); };
+  // A mark by its key: the Map's, or somebody's who's nowhere now.
+  const markBy = (key) => byKey().get(key) || absents().find((m) => m.key === key);
   // The same marks by their keys, worked out once: Progress looks one up for every row and step.
   const byKey = () => { const c = all(); return c.by || (c.by = new Map(c.list.map((m) => [m.key, m]))); };
   App.mapHas = (key) => byKey().has(key);
@@ -1127,8 +1174,8 @@
   /* `m.size`: a mark drawn bigger or smaller than the rest, `m.tag` a figure under it, `m.lit` its rim lit
      (a reelbug's waters, js/app-reelbugs.js); `m.others` how many more you lack there (a water's; never
      `more`, which is an extra's own data). */
-  const pinSvg = (m, p, title, cls) => `<g class="mp-mk is-${m.layer}${cls}${m.lit ? ' is-lit' : ''}${m.off ? ' is-off' : ''}${m.fix ? ' is-fixed' : ''}${m.hidden ? ' is-hidden' : ''}${sel(m.key)}" style="--px:${n2(p.x)}px;--py:${n2(p.y)}px;--ox:${n2(p.ox || 0)}px;--oy:${n2(p.oy || 0)}px"
-        data-mk="${esc(m.key)}" role="button" tabindex="0" aria-label="${esc(title)}"><title>${esc(title)}</title>${m.size ? `<g class="mp-sized" transform="scale(${n2(m.size)})">` : ''}<circle r="0.5"/><circle class="mp-plate" r="0.47"/>${artOf(m)}${m.size ? '</g>' : ''}${m.tag ? `<text class="mp-tag" y="${n2((m.size || 1) / 2 + 0.34)}">${esc(m.tag)}</text>` : ''}${m.giver ? GIVER_DISC : m.fished ? HOOK_DISC : ''}${m.foes ? COUNT_DISC(num(m.n)) : m.others && !cls.includes(' is-had') ? COUNT_DISC('+' + num(m.others)) : ''}${cls.includes(' is-had') ? HAD_TICK : cls.includes(' is-lost') ? LOST_CROSS : ''}${ringOf(m.key)}</g>`;
+  const pinSvg = (m, p, title, cls) => `<g class="mp-mk is-${m.layer}${cls}${m.lit ? ' is-lit' : ''}${focusSet && focusSet.route && focusSet.route.hold.includes(m.key) ? ' is-wait' : ''}${m.off ? ' is-off' : ''}${m.fix ? ' is-fixed' : ''}${m.hidden ? ' is-hidden' : ''}${sel(m.key)}" style="--px:${n2(p.x)}px;--py:${n2(p.y)}px;--ox:${n2(p.ox || 0)}px;--oy:${n2(p.oy || 0)}px"
+        data-mk="${esc(m.key)}" role="button" tabindex="0" aria-label="${esc(title)}"><title>${esc(title)}</title>${m.size ? `<g class="mp-sized" transform="scale(${n2(m.size)})">` : ''}<circle r="0.5"/><circle class="mp-plate" r="0.47"/>${artOf(m)}${m.size ? '</g>' : ''}${m.tag ? `<text class="mp-tag" y="${n2((m.size || 1) / 2 + 0.34)}">${esc(m.tag)}</text>` : ''}${m.giver ? GIVER_DISC : m.fished ? HOOK_DISC : ''}${m.foes ? COUNT_DISC(num(m.n)) : m.others && !cls.includes(' is-had') ? COUNT_DISC('+' + num(m.others)) : ''}${cls.includes(' is-had') ? HAD_TICK : cls.includes(' is-lost') ? LOST_CROSS : ''}${routeNum(m.key) + wayName(m.key)}${ringOf(m.key)}</g>`;
   // A had mark's tick (design/77, 3 A): a small disc on its upper right, the site's tick in --good (css .mp-tick).
   // One shape in the mark's units, drawn round a point (TICK_AT); the card's seal draws it centred (design/120, 1 A).
   const TICK_AT = (x, y) => `<circle${x || y ? ` cx="${n2(x)}" cy="${n2(y)}"` : ''} r="0.22"/><path d="M${n2(x - 0.11)} ${n2(y)} L${n2(x - 0.03)} ${n2(y + 0.08)} L${n2(x + 0.12)} ${n2(y - 0.09)}"/>`;
@@ -1154,7 +1201,7 @@
   // Per layer: how many there are, how many had, how many show. REST: a resting mark's lift.
   const REST = 0.53;
   function layout(list, g, own, on) {
-    const count = {}, items = [], fine = new Map(), placed = new Map(), act = actShown(own);
+    const count = {}, items = [], fine = new Map(), placed = new Map(), act = actShown(own), waters = new Set();
     for (const m of list) {
       const inFocus = !!focusSet && focusSet.keys.includes(m.key);
       if (!inFocus && !passes(m, g, own, act)) continue;
@@ -1162,12 +1209,12 @@
       // What's had: counted, and on the map only with "Show Completed" (prefs.mapHad), dimmed and ticked.
       // What the game took away goes with it, crossed (design/03-redesign.md, step 6, the save checks, 3 A).
       // In a focus, its marks whatever the filter, had and lost ones dimmed as always (the sibling's).
-      const had = !!(g && m.got), lost = !had && closed(m, g), hide = !prefs.mapHad && !inFocus;
+      const had = !!(g && m.got), lost = !had && (closed(m, g) || m.absent === 'gone'), hide = !prefs.mapHad && !inFocus;
       /* Counted by thing: marks that share one save check (two places for one map, a wish's Silver
          Bells, the Bell Beast's spots) count once (design/03-redesign.md, step 6, the switches' contents).
          What the game took away isn't missing any more: out of the total too, as Progress leaves out the
          gauntlets gone (19-Dec-2026: hidden with Show Completed off, it was still counted as missing). */
-      const id = m.chk || m.key, first = !lost && !c.seen.has(id);
+      const id = m.chk || m.key, first = !lost && !m.absent && !m.uncounted && !c.seen.has(id);
       if (first) { c.seen.add(id); c.all++; }
       if (had) { if (first) c.had++; if (hide) continue; } else if (lost) { if (hide) continue; } else if (first) c.shown++;
       if (m.vanish) continue;   // counted as had (the Bellbeast's wish, done), but no pin
@@ -1175,6 +1222,9 @@
       if (!p) continue;
       placed.set(m.key, { x: p.x, y: p.y, lift: m.rests ? REST : 0 });
       if (focusSet ? !inFocus : !on.has(m.under || m.layer)) continue;   // under: the layer whose switch shows it
+      /* One mark per water of the fishing's (js/app-reelbugs.js reelMarks, `spotOf`): a species' own best
+         mark takes it; a water's own mark shows only where nothing shown has taken it yet. */
+      if (m.spotOf != null && !focusSet) { if (m.layer === 'reelspot' && waters.has(m.spotOf)) continue; waters.add(m.spotOf); }
       if (FINE.has(m.layer) && !had && !lost) { const k = ((R.roomOf(m.scene) || {}).scene || m.key) + '|' + m.layer; const f = fine.get(k) || { ...p, m, n: 0 }; f.n++; fine.set(k, f); }
       items.push({ m, p: { x: p.x, y: p.y }, had, lost });
     }
@@ -1438,13 +1488,22 @@
   const corners = (d) => `<svg class="ic is-lg" width="16" height="16" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const FULL_IN = corners('M1.5 4.5 V1.5 H4.5 M7.5 1.5 H10.5 V4.5 M10.5 7.5 V10.5 H7.5 M4.5 10.5 H1.5 V7.5');
   const FULL_OUT = corners('M4.5 1.5 V4.5 H1.5 M10.5 4.5 H7.5 V1.5 M7.5 10.5 V7.5 H10.5 M1.5 7.5 H4.5 V10.5');
+  // The route's button (design/151, 2 A): a needle and its silk thread.
+  const THREAD = '<svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M13.5 2.5 L5 11"/><ellipse cx="13" cy="3" rx="1.1" ry="1.8" transform="rotate(45 13 3)"/><path d="M5 11 C2 14 1.5 9 4.5 9.5 S8 14 3 14.5"/></svg>';
 
   App.screens.map = (sec) => {
     delete prefs.mapAct; delete prefs.mapReach;   // the two filters' choices, from before they went: gone with the next save of the prefs
+    // The route worked out again for another game (a save read again, another slot, the language).
+    if (focusSet && focusSet.route && focusSet.route.list !== all().list) { const gr = focusSet.route.group, r = gr ? routeOf(gr.legend ? legendGroup() : gr) : routeNow(); focusSet = r ? routeFocus(r) : null; }
+    if (focusSet && focusSet.way && focusSet.way.list !== all().list) { const w = wayOf(focusSet.way.key); focusSet = w && { ...wayFocus(w), fit: false }; }
     const { list, g, own } = all();
+    // «Your run» (js/app-run.js): the map as the game drew it at a moment of the run, with no marks.
+    const runG = own && App.runMap ? App.runMap(own) : null, mapG = runG || own;
     const on = new Set(layersOn());
     const names = prefs.mapNames !== false;
-    const lay = layout(list, g, own, on);
+    // A focus on who's nowhere now (the search's) draws them too.
+    const gone = focusSet ? absents().filter((m) => focusSet.keys.includes(m.key)) : [];
+    const lay = layout(gone.length ? [...list, ...gone] : list, g, own, on);
     placed = lay.placed;
     const { count, items, fine } = lay;
     // The Journal switch counts as the Journal does, whatever of it the layer draws (design/64, 1 A).
@@ -1454,13 +1513,13 @@
     // From afar, the caches and walls of a room one mark per layer: its picture, how many in a corner.
     const clusters = [...fine.values()].map((f) => `<g class="mp-mk mp-cluster is-${f.m.layer}" style="--px:${n2(f.x)}px;--py:${n2(f.y)}px" aria-hidden="true"><circle r="0.5"/><circle class="mp-plate" r="0.47"/>${artOf(f.m)}`
       + `${f.n > 1 ? `<g class="mp-count"><circle cx="0.36" cy="-0.36" r="0.21"/><text x="0.36" y="-0.34">${num(f.n)}</text></g>` : ''}</g>`);
-    const exact = !!own && !!prefs.mapGame, view = R.mapView(own, { all: !exact }), shownPins = R.pinsOn(own);
-    const bench = own ? R.restPoint(own, shownPins) : null;
+    const exact = !!own && (!!prefs.mapGame || !!runG), view = R.mapView(mapG, { all: !exact }), shownPins = R.pinsOn(own);
+    const bench = mapG ? R.restPoint(mapG, shownPins) : null;
     // Hornet at her bench, sitting, or standing where the game respawns her: the page's own sprite
     // (.hn), over the map at her point (placeOver).
-    const hereName = esc(t(own && !own.rested ? 'mapRespawn' : 'mapBench'));
-    const hornet = bench ? `<span class="mp-hornet hn${own.rested ? ' is-sit' : ''}" role="img" aria-label="${hereName}" title="${hereName}" data-x="${bench.x}" data-y="${bench.y}"></span>` : '';
-    const bought = mapped(own);
+    const hereName = esc(t(mapG && !mapG.rested ? 'mapRespawn' : 'mapBench'));
+    const hornet = bench ? `<span class="mp-hornet hn${mapG.rested ? ' is-sit' : ''}" role="img" aria-label="${hereName}" title="${hereName}" data-x="${bench.x}" data-y="${bench.y}"></span>` : '';
+    const bought = mapped(mapG);
     // An area whose map isn't bought: its name struck through; with only what the game shows,
     // not there, as in the game.
     const namesSvg = names ? AREA_NAMES().map((a) => {
@@ -1533,26 +1592,29 @@
       </section>`;
     const big = !!prefs.mapBig;
     const fsTitle = esc(t(full ? 'mapFullExit' : 'mapFullScreen'));
-    const tools = `<div class="mp-tools" role="group" aria-label="${esc(t('mapZoom'))}">
+    const routeCan = App.mapRouteCan(), routeSays = t(ofHundred() ? 'mapRoute' : 'mapRouteGo');
+    const tools = `<div class="mp-tools" role="group" aria-label="${esc(t('mapZoom'))}">${own && App.runTool ? App.runTool(!!runG) : ''}
         <button type="button" data-act="mapZoom" data-value="in" aria-label="${esc(t('mapCloser'))}" title="${esc(t('mapCloser'))}">+</button>
         <button type="button" data-act="mapZoom" data-value="out" aria-label="${esc(t('mapFurther'))}" title="${esc(t('mapFurther'))}">−</button>
         <button type="button" class="mp-big" data-act="mapBig" aria-pressed="${big}" aria-label="${esc(t(big ? 'mapSmall' : 'mapFull'))}" title="${esc(t(big ? 'mapSmall' : 'mapFull'))}">${big ? '⤡' : '⤢'}</button>
-        <button type="button" class="mp-full" data-act="mapFull" aria-pressed="${full}" aria-label="${esc(t('mapFullScreen'))}" title="${fsTitle}">${full ? FULL_OUT : FULL_IN}</button></div>`;
+        <button type="button" class="mp-full" data-act="mapFull" aria-pressed="${full}" aria-label="${esc(t('mapFullScreen'))}" title="${fsTitle}">${full ? FULL_OUT : FULL_IN}</button>${routeCan ? `
+        <button type="button" class="mp-route" data-act="mapRoute" aria-pressed="${!!(focusSet && focusSet.route && !focusSet.all)}" aria-label="${esc(routeSays)}" title="${esc(routeSays)}">${THREAD}</button>` : ''}</div>`;
     const search = focusSet ? focusBar() : `<div class="mp-find"><label class="search">${App.lens}<input type="search" data-change="mapFind" placeholder="${esc(t(matchMedia('(max-width: 599px)').matches ? 'mapFindShort' : 'mapFind'))}" aria-label="${esc(t('mapFind'))}" autocomplete="off"></label>
         <ul class="mp-found" hidden></ul></div>`;
-    const frame = (viewBox, namesHtml, marksHtml, legendHtml) => `<div class="mp${big ? ' is-big' : ''}${full ? ' is-full' : ''}">${brackets}${screenHead(esc(t('navMap')))}
+    const frame = (viewBox, namesHtml, marksHtml, legendHtml) => `<div class="mp${big ? ' is-big' : ''}${full ? ' is-full' : ''}${routeCan ? ' has-route' : ''}">${brackets}${screenHead(esc(t('navMap')))}
       <div class="mp-stage">
         <div class="mp-view">
           <canvas class="mp-canvas" aria-hidden="true"></canvas>
           <div class="mp-move"><svg class="mp-svg" viewBox="${viewBox}" role="img" aria-label="${esc(t('mapAlt'))}">
             <defs><radialGradient id="mp-plate"><stop offset="0"/><stop offset="0.6"/><stop offset="1"/></radialGradient></defs>
-            <g class="mp-names">${namesHtml}</g><g class="mp-marks">${marksHtml}</g>
+            <g class="mp-names">${namesHtml}</g>${focusSet && (focusSet.route || focusSet.way) ? '<g class="rt" aria-hidden="true"></g>' : ''}<g class="mp-marks">${marksHtml}</g>
           </svg>${hornet}</div>
         </div>
         ${search}${tools}
       </div>
       ${legendHtml}</div>`;
-    paintScreen(sec, frame, vb ? `${vb.x} ${vb.y} ${vb.w} ${vb.h}` : `0 0 ${M.W} ${M.H}`, namesSvg, [...clusters, ...marks], legend);
+    paintScreen(sec, frame, vb ? `${vb.x} ${vb.y} ${vb.w} ${vb.h}` : `0 0 ${M.W} ${M.H}`, namesSvg, runG ? [] : [...clusters, ...marks], runG ? App.runPanel(own) : legend);
+    if (App.runAfter) App.runAfter(sec, runG);
     cardCtx = { g, own };
     // The pieces: composed again only when what's shown changes.
     const viewKey = MP.keyOf(view, 0);
@@ -1561,7 +1623,7 @@
     // The view as it was, once the screen shows; or the thing another screen asked for.
     requestAnimationFrame(() => {
       applyView();
-      if (focusSet && focusSet.fit) { focusSet.fit = false; fitTo(focusSet.keys); ringOn(focusSet.i < 0 ? focusSet.keys : [focusSet.keys[0]]); tidyTags(); }
+      if (focusSet && focusSet.fit) { focusSet.fit = false; fitTo(focusSet.route ? focusSet.keys.slice(0, focusSet.route.next) : focusSet.keys, focusSet.route ? [focusSet.route.start].filter(Boolean) : focusSet.way ? focusSet.way.pts : []); ringOn(focusSet.i < 0 ? focusSet.keys : [focusSet.keys[0]]); tidyTags(); }
       if (pending) { const k = pending; pending = ''; focusOn(k); }
     });
   };
@@ -1570,7 +1632,7 @@
     const p = placed.get(key) || (key.startsWith('area:') ? AREA_NAMES().find((a) => 'area:' + a.id === key) : null);
     if (!p) return;
     // A mark of a layer drawn only close up (FINE) needs the view past that, or its card has no mark to sit on.
-    const mk = all().list.find((x) => x.key === key);
+    const mk = markBy(key);
     centreOn(p.x, p.y, mk && FINE.has(mk.layer) ? 4 : 3);
     // The mark isn't drawn on its point: its grid (arrange()), a bench's lift (REST) and, close up,
     // spread() move it a little. Centred again on its disc as drawn, at the same zoom (so the
@@ -1617,15 +1679,16 @@
      were: going back is the map as you had it, that thing's layer off if it was (switching it on
      left «Only the 100%» showing every wish giver after one look at a wish). */
   App.mapShow = (key) => {
-    const m = all().list.find((x) => x.key === key);
+    const m = markBy(key);
     if (!m) return;
     focusMarks([key], m.name, areaName(R.areaOf(m.scene) || m.area));
   };
-  // The Map on these marks alone, whatever its layers and filters: one centred with its card, several fitted.
-  function focusMarks(keys, name, area = '', first = false) {
-    focusSet = { keys, name, area, i: keys.length > 1 && !first ? -1 : 0, fit: keys.length > 1 };
+  // The Map on these marks alone, whatever its layers and filters: one centred with its card, several fitted (`near`: on the first, its card open).
+  function focusMarks(keys, name, area = '', first = false, near = false) {
+    if (App.runOff) App.runOff();   // a thing to see takes the Map out of «Your run», whose marks step aside
+    focusSet = { keys, name, area, i: keys.length > 1 && !first ? -1 : 0, fit: keys.length > 1 && !near };
     pick1('');
-    pending = keys.length > 1 ? '' : keys[0];
+    pending = keys.length > 1 && !near ? '' : keys[0];
     if (prefs.view === 'map') render(); else App.go('map');
   }
   /* Several marks at once (Progress's «Ver los n en el mapa», design/28, 3 A; the sibling's focus,
@@ -1686,33 +1749,361 @@
     const label = t('mapOnMap');
     return `<button type="button" class="map-group${cls ? ' ' + cls : ''}" data-act="mapFocusGroup" data-value="${esc(id)}" aria-label="${esc(name + ': ' + label)}" title="${esc(label)}">${App.pin}</button>`;
   };
+  // How far a mark is from Hornet in a game, by the way there (js/paths.js farFrom); null with none.
+  App.markFar = (m, g) => { const far = m && m.scene && PT ? PT.farFrom(g) : null; return far ? far(m.scene, markPlace(m)) : null; };
   function focusGroup(id) {
     const f = groupFocus.get(id), own = App.game();
     if (!f) return;
     let keys = f.keys;
     const from = R.sceneIn(own);
     if (from) {
-      const w = R.walk(from, own.lit), by = byKey();
-      const d = (k) => { const m = by.get(k); return m && m.scene ? R.steps(from, m.scene, own.lit, w) : null; };
+      const by = byKey(), d = (k) => App.markFar(by.get(k), own);
       keys = keys.map((k, n) => ({ k, n, d: d(k) })).sort((a, b) => (a.d ?? Infinity) - (b.d ?? Infinity) || a.n - b.n).map((e) => e.k);
     }
-    App.mapFocus(keys, f.name);
+    App.mapFocusWay(keys, f.name);
   }
+  /* ── The route to 100% (design/151-route-study.md; Albert's picks, all A) ──
+     A focus (the Map's own): what of the 100% the legend and the Act let through can be had now,
+     and the first step of what waits (the Wishwall or the person a wish is taken from, the boss,
+     the key), ordered from Hornet's point by js/route.js: the next NEXT with their marks, numbered,
+     a silk thread along the way Hornet would take (js/paths.js: through the doors, inside each room
+     as the Map draws it); the rest a faint thread with numbered knots.
+     What has no way there yet (an island with no boat) waits. On from the thread in the Map's
+     tools and Progress's round pin beside «Nearest first»; with nothing of the 100% left, neither. */
+  const RT = SS.route, PT = SS.paths, RQS = (SS.requires || {}).WISHES || {};
+  // A wish that can be taken now: not this game's to miss, the wishes it waits for done, and what
+  // js/requires.js says it waits for met (as the cards check it: by the save's own flag).
+  function wishOpen(q, g, own) {
+    if (App.wishShut(q, own) || (App.wishWaits && App.wishWaits(wishOf(q), g).length)) return false;
+    const met = (r) => !!own.needsRead && r.check != null && (own.needs || []).includes(r.check);
+    const reqs = RQS[q] || [], alts = new Map();
+    for (const r of reqs) if (r.alt) alts.set(r.alt, (alts.get(r.alt) || false) || met(r));
+    return reqs.every((r) => (r.alt ? alts.get(r.alt) : met(r)));
+  }
+  // What can be gone and had: every kind but the places and the people.
+  const TO_GET = new Set(GROUPS.filter(([g]) => g !== 'places' && g !== 'people').flatMap(([, ids]) => layersOf(ids)));
+  // What the route is about: of the 100%, what the switches and the Act show, still to have; with none of its kinds on, what's on.
+  const routeMarks = (list, g, own) => {
+    const on = new Set(layersOn()), act = actShown(own), some = ofHundred();
+    return list.filter((m) => (some ? HUNDRED.includes(m.layer) : TO_GET.has(m.layer)) && on.has(m.layer) && left(m) && m.scene && passes(m, g, own, act));
+  };
+  // Where a mark is on the map, for the way to it: its fixed point, else its own, else its room's middle.
+  function markPlace(m) {
+    const q = m.fix || pointOf(m) || R.roomOf(m.scene);
+    return q ? { x: q.x, y: q.y } : {};
+  }
+  function routeStops(list, g, own) {
+    const by = byKey(), stops = new Map(), wait = [];
+    for (const m of routeMarks(list, g, own)) {
+      const id = m.chk || m.key, s = stops.get(id) || { id, places: [], wait: [] };
+      stops.set(id, s);
+      const needs = needsOf(m.key, own).filter((n) => !n.met);
+      (needs.length ? s.wait : s.places).push({ key: m.key, scene: m.scene, needs, ...markPlace(m) });
+    }
+    for (const s of stops.values()) if (!s.places.length) { wait.push(s); stops.delete(s.id); }
+    // A waiting thing's first step: where what it waits for is had or done, a mark that can be had now.
+    const can = (k) => { const x = by.get(k); return left(x) && x.scene && !needsOf(k, own).some((n) => !n.met) ? k : null; };
+    const firsts = new Map();
+    for (const s of wait) {
+      for (const n of s.wait[0].needs) {
+        let ks = [];
+        if (n.kind === 'act') continue;
+        if (n.kind === 'wish' && n.q) {
+          // Taken: its errand's marks (what it asks for), else whoever takes it back; else where it's taken, once it can be.
+          const errand = list.filter((x) => x.quest === n.q && (x.layer === 'doing' || x.layer === 'qitem') && left(x) && x.scene).map((x) => x.key);
+          if ((own.taken || []).includes(n.q)) ks = errand.length ? errand : [n.to].filter((k) => left(by.get(k)));
+          else if (wishOpen(n.q, g, own)) ks = [n.to].filter((k) => left(by.get(k)) && by.get(k).scene);
+        } else ks = String(n.to || '').split(',').map(can).filter(Boolean).slice(0, 1);
+        if (!ks.length) continue;
+        const id = 'u:' + ks.join(',');
+        if (!stops.has(id) && !firsts.has(id)) firsts.set(id, { id, places: ks.map((k) => ({ key: k, scene: by.get(k).scene, ...markPlace(by.get(k)) })) });
+      }
+    }
+    // A first step that is a stop already (a boss that is both) goes once.
+    const keys = new Set([...stops.values()].flatMap((s) => s.places.map((p) => p.key)));
+    for (const f of firsts.values()) if (!f.places.some((p) => keys.has(p.key))) stops.set(f.id, f);
+    return { stops: [...stops.values()], waiting: wait.length };
+  }
+  /* A group's stops (step 6r): what's missing of it, a thing in several places once (one save check,
+     or a Journal entry's rooms), at whichever is nearest. What can't be had yet waits, no
+     stop: what it needs isn't met, or it isn't there now (a creature of a gauntlet won, or of another Act). */
+  function groupStops(keys, own) {
+    const by = byKey(), stops = new Map(), hold = [];
+    for (const k of keys) {
+      const m = by.get(k);
+      if (!left(m) || !m.scene) continue;
+      const id = m.entry ? 'e:' + m.entry : m.chk || m.key;
+      const place = { key: k, scene: m.scene, ...markPlace(m) };
+      const s = stops.get(id) || { id, places: [], wait: [] };
+      stops.set(id, s);
+      (m.off || needsOf(k, own).some((n) => !n.met) ? s.wait : s.places).push(place);
+    }
+    for (const s of stops.values()) if (!s.places.length) { hold.push(...s.wait.map((x) => x.key)); stops.delete(s.id); }
+    return { stops: [...stops.values()], waiting: hold.length, hold };
+  }
+  function routeOf(group) {
+    const { list, g, own } = all();
+    // From Hornet as the Map draws her; where it draws her nowhere (Act 3's waking, Tut_05), from her
+    // scene's room, else from the first stop.
+    const from = own && R.sceneIn(own), start = own && (R.restPoint(own, R.pinsOn(own)) || R.roomOf(from));
+    if (!RT || !PT || !from) return null;
+    const t0 = performance.now();
+    const { stops, waiting, hold = [] } = group ? groupStops(group.keys, own) : routeStops(list, g, own);
+    for (const s of stops) s.places = s.places.filter((p) => Number.isFinite(p.x));
+    const t1 = performance.now();
+    const first = stops.find((s) => s.places.length);
+    const here = start ? { scene: from, x: start.x, y: start.y } : first && first.places[0];
+    if (!here) return null;
+    const D = RT.distances(R.litOf(own), R.mapView(own).off, shutOf(list, own).ids), near = RT.nearest(here, stops.filter((s) => s.places.length), D.dist), { legs, none } = RT.order(here, near.stops, D.dist);
+    const t2 = performance.now();
+    if (!legs.length) return null;
+    let at = start ? here : null;
+    const out = legs.map(({ place }) => {
+      const to = { x: place.x, y: place.y };
+      const leg = { key: place.key, from: at && { x: at.x, y: at.y }, to, way: { runs: [], rides: [] } };
+      const w = at && D.from(at).way(place);
+      if (w) {
+        // The way's ends are the leg's own points, so the Map can move them where the marks are drawn.
+        const same = (p, q) => p.x === q.x && p.y === q.y;
+        w.runs.forEach((r) => { if (same(r[0], at)) r[0] = leg.from; if (same(r[r.length - 1], place)) r[r.length - 1] = to; });
+        w.rides.forEach((r) => { if (same(r[0], at)) r[0] = leg.from; if (same(r[1], place)) r[1] = to; });
+        leg.way = w;
+      }
+      at = place;
+      return leg;
+    });
+    if (!out.length) return null;
+    // ms: how long its stops, order and ways took (for a check in the browser, App.mapApi.route()).
+    return { list, legs: out, group, cut: near.cut, next: group ? out.length : RT.NEXT, hold: [...hold, ...none.flatMap((s) => s.places.slice(0, 1).map((x) => x.key))], waiting: waiting + none.length, start: start && { x: start.x, y: start.y }, ms: [t1 - t0, t2 - t1, performance.now() - t2].map(Math.round) };
+  }
+  /* The route as it stands, worked out once per game, switches and Act, at the click (20 to 100 ms on
+     a desktop, four times that on a phone: too much for every drawing of the Map). The buttons show
+     with anything of the 100% left that the switches show; with all of it waiting (nothing to have
+     now, no first step to take), the route is a plain focus on what's left, each card saying why. */
+  let routeMemo = null;
+  function routeNow() {
+    const c = all(), stamp = layersOn().join() + '|' + actShown(c.own);
+    if (!routeMemo || routeMemo.list !== c.list || routeMemo.stamp !== stamp) routeMemo = { list: c.list, stamp, r: routeOf() };
+    return routeMemo.r;
+  }
+  // A route's focus: its numbered marks and, after them, a group's that wait (faint, no number).
+  const routeFocus = (r) => ({ keys: [...r.legs.slice(0, r.next).map((l) => l.key), ...(r.group ? r.hold : [])], name: r.group ? r.group.name : t('mapRoute'), area: '', i: 0, fit: true, route: r, all: !!r.group && !r.group.legend });
+  /* ── A group's route (step 6r, design/153; Albert's picks: 1 B, 2 A, 3 A, 4 A) ──
+     A group of things all to be had (a pin of Progress, the Inventory, the Journal or Reelbugs, a
+     step's) opens its focus with a thread in the line: pressed, its route from Hornet, every stop
+     numbered, what can't be had yet faint; again, the marks alone. Not where any one of the marks
+     will do (an entry's rooms, a hunt's, a reelbug's waters): App.mapFocus. */
+  App.mapFocusWay = (keys, name) => {
+    App.mapFocus(keys, name);
+    const own = all().own;
+    if (focusSet && focusSet.keys.length > 1 && own && PT && RT && groupStops(focusSet.keys, own).stops.length) { focusSet.all = true; if (prefs.view === 'map') render(); }
+  };
+  function groupOn(group) {
+    const r = routeOf(group);
+    if (App.runOff) App.runOff();
+    // With no way to any of it (an island with no boat), the line says so.
+    if (r) focusSet = routeFocus(r); else focusMarks(group.keys, t('mapWayNone', { name: group.name }));
+    pick1('');
+    pending = '';
+    if (prefs.view === 'map') render(); else App.go('map');
+  }
+  /* The Map's thread with nothing of the 100% switched on: the route of what is, a group named by
+     its kinds (up to two). */
+  const ofHundred = () => { const on = new Set(layersOn()); return HUNDRED.some((k) => on.has(k)); };
+  function legendGroup() {
+    const { list, g, own } = all(), ms = routeMarks(list, g, own), kinds = [...new Set(ms.map((m) => m.layer))];
+    return { keys: ms.map((m) => m.key), name: kinds.length > 2 ? t('mapRouteOf') : kinds.map((k) => LAYER.get(k).name()).join(' · '), legend: true };
+  }
+  App.mapRouteCan = (hundred) => { const { list, g, own } = all(); return !!RT && !!own && (!hundred || ofHundred()) && routeMarks(list, g, own).length > 0; };
+  // The way finder's rooms (js/shapes.js) come in at the first click; meanwhile the button waits.
+  function routeOn() {
+    if (!PT) return;
+    PT.ready(() => routeNow1());
+  }
+  function routeNow1() {
+    if (!ofHundred()) { groupOn(legendGroup()); return; }
+    const r = routeNow();
+    if (!r) { const { list, g, own } = all(); App.mapFocus(own ? routeMarks(list, g, own).map((m) => m.key) : [], t('mapRoute')); return; }
+    if (App.runOff) App.runOff();   // the route needs its marks: out of «Your run», as focusMarks does
+    focusSet = routeFocus(r);
+    pick1('');
+    pending = '';
+    if (prefs.view === 'map') render(); else App.go('map');
+  }
+  // A mark's number on the route, inside its own <g>, so it stays on the mark wherever the grid puts it.
+  const routeNum = (key) => {
+    const i = focusSet && focusSet.route ? focusSet.route.legs.findIndex((l) => l.key === key) : -1;
+    return i < 0 ? '' : `<g class="rt-n" aria-hidden="true"><circle cx="-0.44" cy="-0.44" r="0.3"/><text x="-0.44" y="-0.42">${num(i + 1)}</text></g>`;
+  };
+  /* The thread, at each settled view (applyView): from Hornet through the doors to each mark as it's
+     drawn (its grid and spread move it a little); rides dotted between two rings. */
+  function drawRoute(m) {
+    const gr = m.querySelector(':scope > .rt'), r = focusSet && focusSet.route;
+    if (!gr || !r) return;
+    const drawn = (key) => {
+      const el = m.querySelector(`.mp-mk[data-mk="${CSS.escape(key)}"]`), a = el && el._at;
+      if (!a) return null;
+      const b = baseOf(el);
+      return { x: b.x + a.k * a.ox, y: b.y + a.k * a.oy };
+    };
+    const pts = r.legs.map((l, i) => (i < r.next && drawn(l.key)) || l.to);
+    const stamp = pts.map((p) => `${n2(p.x)},${n2(p.y)}`).join(' ');
+    if (gr._stamp === stamp) return;
+    gr._stamp = stamp;
+    let ways = '', rides = '', rings = '', knots = '';
+    r.legs.forEach((l, i) => {
+      const later = i >= r.next ? ' is-later' : '', from = i ? pts[i - 1] : r.start, to = pts[i];
+      // Its ends where the marks are drawn (the way was worked out from their points).
+      const at = (p) => (p === l.from ? from : p === l.to ? to : p);
+      for (const run of l.way.runs) ways += `<path class="rt-way${later}" d="${PT.svg(run.map(at))}"/>`;
+      for (const [a, b] of l.way.rides) { rides += `<path class="rt-ride${later}" d="${arcOf(at(a), at(b))}"/>`; rings += (a === l.from ? '' : stnRing(at(a))) + (b === l.to ? '' : stnRing(at(b))); }
+      if (later) knots += `<g class="rt-n rt-knot" style="transform:translate(${n2(to.x)}px,${n2(to.y)}px) scale(var(--k,1))"><circle r="0.24"/><text y="0.015">${num(i + 1)}</text></g>`;
+    });
+    gr.innerHTML = rides + ways + rings + knots;
+  }
+  /* ── The way to a mark (step 6q, design/152; Albert's picks: 1 A, 2 A, 3 A, 4 A, 5 B) ──
+     A focus on one mark and what's on the way to it: the silk thread from Hornet (js/paths.js) with
+     the stations it rides, named, and what the save still has shut. The engine goes round what's
+     shut if it can; where it can't, the thread is bright up to the first shut thing and faint after.
+     A wall she breaks as she goes, or a lever on her side, stands on the thread without dimming it.
+     With no save it asks where you are, and a tap on the map says it (again, to move it). */
+  let hereIs = null;   // where you said you are, with no save: { scene, x, y }, while the page is open
+  const canWay = (m) => !!PT && !!m.scene && !!SS.graph[R.graphScene(m.scene)] && Number.isFinite(markPlace(m).x);
+  const SHUT_LAYERS = new Set(['wall', 'shortcut', 'gate', 'lock', 'lever', 'silkwall']);
+  const boolsOf = (c) => (!Array.isArray(c) ? [] : c[0] === 'bool' ? [c] : c[0] === 'any' ? c.slice(1).flatMap(boolsOf) : []);
+  // What the save still has shut, as js/paths.js from() asks for it, and the mark of each.
+  let shutMemo = null;
+  function shutOf(list, own) {
+    if (shutMemo && shutMemo.list === list) return shutMemo;
+    const ids = new Map(), marks = new Map(), silk = !!own && (own.skills || []).includes('silkspear');
+    if (own) for (const m of list) {
+      if (!SHUT_LAYERS.has(m.layer) || m.got || m.lost || !m.key.startsWith('extra:')) continue;
+      const x = SP.EXTRAS[+m.key.slice(6)], p = markPlace(m);
+      const act = m.layer === 'wall' || (m.layer === 'silkwall' && silk) ? 'break' : m.layer === 'lever' ? 'pull' : 'shut';
+      for (const [, scene, id] of boolsOf(x && x[2])) { const k = lower(scene) + '|' + id; ids.set(k, { act, x: p.x, y: p.y }); marks.set(k, m.key); }
+    }
+    shutMemo = { list, ids, marks };
+    return shutMemo;
+  }
+  const STATION = new Set(['bellway', 'ventrica', 'seaswimmer', 'caravan']);
+  // A station's name on the thread: its own, a Bellway's its area's (the Grand Bellway's is its Ventrica's).
+  function stationName(m, list) {
+    if (m.layer !== 'bellway') return m.name;
+    const twin = list.find((x) => x.layer === 'ventrica' && x.scene === m.scene);
+    return twin ? twin.name : areaName(R.areaOf(m.scene)) || m.name;
+  }
+  function wayOf(key) {
+    const { list, own } = all(), m = byKey().get(key);
+    if (!m) return null;
+    const from = own && R.sceneIn(own), at = from && (R.restPoint(own, R.pinsOn(own)) || R.roomOf(from));
+    const start = at ? { scene: from, x: at.x, y: at.y } : hereIs, out = { list, key, name: m.name, free: !at, start, pts: [], keys: [key], tags: new Map() };
+    if (!start) return { ...out, ask: true };
+    const shut = shutOf(list, own), off = R.mapView(own).off, w = PT.from(start, R.litOf(own), off, shut.ids).way({ scene: m.scene, ...markPlace(m) });
+    if (!w) return { ...out, none: true, pts: [start] };
+    out.pts = [start, ...w.runs.flat(), ...w.rides.flat()];
+    // The stations of each ride: both its ends' marks, of one kind (a doorway drawn apart has none).
+    for (const [a, b] of w.rides) {
+      const near = (p, layer) => list.filter((x) => x.layer === layer && x.scene && R.graphScene(x.scene) === p.scene).sort((x, y) => apart(markPlace(x), p) - apart(markPlace(y), p))[0];
+      for (const layer of STATION) {
+        const x = near(a, layer), y = near(b, layer);
+        if (!x || !y || x === y) continue;
+        for (const k of [x, y]) { out.tags.set(k.key, { name: stationName(k, list) }); out.keys.push(k.key); }
+        break;
+      }
+    }
+    // What's shut on it, up to the first she can't open; past it, faint.
+    for (const s of w.stops) {
+      const k = shut.marks.get(s.id), sm = k && byKey().get(k);
+      if (sm && k !== key) { out.tags.set(k, { name: sm.name }); out.keys.push(k); }
+      if (!s.open) { out.shut = s; break; }
+    }
+    // Two of a name side by side say it once; one with another at its right says it on its left.
+    const tags = [...out.tags].map(([k, tag]) => ({ k, tag, p: markPlace(byKey().get(k)) }));
+    for (const x of tags) for (const y of tags) {
+      if (x === y || apart(x.p, y.p) > 60 || x.p.x > y.p.x || (x.p.x === y.p.x && x.k > y.k)) continue;
+      x.tag.left = true;
+      if (x.tag.name === y.tag.name) y.tag.name = '';
+    }
+    const goal = markPlace(m);
+    for (const x of tags) if (apart(x.p, goal) < 60 && x.p.x <= goal.x) x.tag.left = true;
+    return { ...out, keys: [...new Set(out.keys)], w };
+  }
+  const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const wayFocus = (w) => ({ keys: w.keys, name: t(w.ask ? 'mapWayAsk' : w.none ? 'mapWayNone' : 'mapWayTo', { name: w.name }), area: '', i: 0, fit: true, way: w });
+  function wayTo(key) {
+    const w = wayOf(key);
+    if (!w) return;
+    if (App.runOff) App.runOff();
+    focusSet = wayFocus(w);
+    pick1('');
+    pending = '';
+    if (prefs.view === 'map') render(); else App.go('map');
+  }
+  // With no save, a tap on the map says where you are.
+  function wayTap(e) {
+    if (!focusSet || !focusSet.way || !focusSet.way.free || picked) return false;
+    const [x, y] = toMap(e.clientX, e.clientY), at = PT.sceneAt({ x, y }, R.mapView(all().own).off);
+    if (!at) return false;
+    hereIs = at;
+    wayTo(focusSet.way.key);
+    return true;
+  }
+  // A name beside its mark, inside the mark's own <g>, so it follows it.
+  const wayName = (key) => {
+    const x = focusSet && focusSet.way && focusSet.way.tags.get(key);
+    return x && x.name ? `<text class="rt-name" x="${x.left ? -0.68 : 0.68}" y="0.02"${x.left ? ' text-anchor="end"' : ''}${NT} aria-hidden="true">${esc(x.name)}</text>` : '';
+  };
+  function drawWay(m) {
+    const gr = m.querySelector(':scope > .rt'), f = focusSet && focusSet.way;
+    if (!gr || !f || gr._way === f) return;
+    gr._way = f;
+    if (!f.start || !f.w) { gr.innerHTML = f.start && f.free ? hereMark(f.start) : ''; return; }
+    const { runs, rides } = f.w;
+    // Where the first shut thing is on the thread: the run's nearest point to it.
+    let cut = null;
+    if (f.shut) runs.forEach((run, i) => { for (let j = 1; j < run.length; j++) {
+      const a = run[j - 1], b = run[j], dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, k = l ? Math.max(0, Math.min(1, ((f.shut.x - a.x) * dx + (f.shut.y - a.y) * dy) / l)) : 0;
+      const p = { x: a.x + k * dx, y: a.y + k * dy }, d = apart(p, f.shut);
+      if (!cut || d < cut.d) cut = { d, i, j, p };
+    } });
+    const line = (pts, later) => (pts.length > 1 ? `<path class="rt-way${later ? ' is-later' : ''}" d="${PT.svg(pts)}"/>` : '');
+    let ways = '', dots = '', rings = '';
+    runs.forEach((run, i) => {
+      if (cut && i === cut.i) ways += line([...run.slice(0, cut.j), cut.p], false) + line([cut.p, ...run.slice(cut.j)], true);
+      else ways += line(run, !!cut && i > cut.i);
+    });
+    // A ride is past the cut when the run it leaves from is.
+    const past = (p) => !!cut && runs.some((run, i) => i >= cut.i && apart(run[run.length - 1], p) < 0.5);
+    for (const [a, b] of rides) {
+      dots += `<path class="rt-ride${past(a) ? ' is-later' : ''}" d="${arcOf(a, b)}"/>`;
+      rings += stnRing(a) + stnRing(b);
+    }
+    gr.innerHTML = dots + ways + rings + (f.free ? hereMark(f.start) : '');
+  }
+  const hereMark = (p) => `<g class="rt-here" style="transform:translate(${n2(p.x)}px,${n2(p.y)}px) scale(var(--k,1))"><circle r="0.34"/><circle r="0.14"/></g>`;
+  const stnRing = (p) => `<g class="rt-stn" style="transform:translate(${n2(p.x)}px,${n2(p.y)}px) scale(var(--k,1))"><circle r="0.16"/></g>`;
+  // A ride's arc, dotted.
+  const arcOf = (a, b) => {
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y;
+    return `M${n2(a.x)},${n2(a.y)} Q${n2(mx - dy * 0.2)},${n2(my + dx * 0.2)} ${n2(b.x)},${n2(b.y)}`;
+  };
   function focusBar() {
-    const f = focusSet, n = f.keys.length;
+    const f = focusSet, n = f.way ? 1 : f.keys.length;
     const b = (dir, label, glyph) => `<button type="button" class="mp-focus-go" data-act="mapFocusStep" data-value="${dir}" aria-label="${esc(label)}" title="${esc(label)}">${glyph}</button>`;
     // One thing (App.mapShow) has nothing to go through: its name and the way out. The way out
     // says what it does (design/96, 1 A): a labelled button at the line's end, under the name on a phone.
     // One thing's area comes apart from its name: «name · area» on one line, under the name on a
     // phone, where the name wraps whole (design/107, A).
     const area = f.area ? `<span class="mp-focus-a"><span class="mp-focus-dot"> · </span>${esc(f.area)}</span>` : '';
-    return `<div class="mp-find mp-focus${n < 2 ? ' is-one' : ''}" role="group" aria-label="${esc([f.name, f.area].filter(Boolean).join(' · '))}"><span class="mp-focus-t">${App.pin}<span>${esc(f.name)}${area}</span></span>
-        ${n < 2 ? '' : `${b(-1, t('mapFocusPrev'), '‹')}<span class="mp-focus-n">${esc(t('mapFocusOf', { i: f.i < 0 ? '–' : num(f.i + 1), n: num(n) }))}</span>${b(1, t('mapFocusNext'), '›')}`}
+    // The route's: its thread, and how many stops and how many things wait.
+    const what = f.route ? `<span class="rt-what">${esc(t(f.route.cut ? 'mapRouteCut' : f.route.legs.length === 1 ? 'mapRouteStop' : 'mapRouteStops', { n: num(f.route.legs.length), m: num(f.route.cut) }))}${f.route.waiting ? ' · ' + esc(t('mapRouteWait', { n: num(f.route.waiting) })) : ''}</span>` : '';
+    return `<div class="mp-find mp-focus${n < 2 ? ' is-one' : ''}" role="group" aria-label="${esc([f.name, f.area].filter(Boolean).join(' · '))}"><span class="mp-focus-t">${(f.route && !f.all) || f.way ? THREAD : App.pin}<span>${esc(f.name)}${area}</span></span>
+        ${what}${f.all ? `<button type="button" class="mp-focus-go rt-go" data-act="mapGroupWay" aria-pressed="${!!f.route}" aria-label="${esc(t('mapRouteGo'))}" title="${esc(t('mapRouteGo'))}">${THREAD}</button>` : ''}${n < 2 ? '' : `${b(-1, t('mapFocusPrev'), '‹')}<span class="mp-focus-n">${esc(t('mapFocusOf', { i: f.i < 0 ? '–' : num(f.i + 1), n: num(n) }))}</span>${b(1, t('mapFocusNext'), '›')}`}
         <button type="button" class="mp-focus-x" data-act="mapFocusOff">${esc(t('mapFocusOff'))}</button></div>`;
   }
-  // The view around the focus's marks, a little room round them, never closer than a quarter of the map.
-  function fitTo(keys) {
-    const { m } = nodes(), pts = keys.map((k) => placed.get(k)).filter(Boolean);
+  // The view around the focus's marks (and the route's start, Hornet), a little room round them, never closer than a quarter of the map.
+  function fitTo(keys, also = []) {
+    const { m } = nodes(), pts = [...keys.map((k) => placed.get(k)), ...also].filter(Boolean);
     if (!m || !pts.length) return;
     const r = boxOf(m), fit = fitView(r.width, r.height), ratio = r.height / r.width;
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), pad = fit.w / 10;
@@ -1912,6 +2303,8 @@
     if (r.width * (window.devicePixelRatio || 1) / vb.w > 1) wantFine = true;
     composeMap(r);
     for (const el of v.querySelectorAll('.mp-hornet')) placeOver(el, r);
+    drawRoute(m);
+    drawWay(m);
     paintCard();
   }
   /* The pins' size on screen: about 22 px with the whole map (18 on a phone), up to a quarter more
@@ -1947,6 +2340,8 @@
     m._spread = '';
     d.x = vb.x; d.y = vb.y; d.w = vb.w;
     for (const el of v.querySelectorAll('.mp-hornet')) placeOver(el, r);
+    drawRoute(m);
+    drawWay(m);
   }
   /* The marks' figures (m.tag): of those that meet, or would cover another mark, the first in the
      focus's order stays; closer up there's room for the rest. Once a frame, once the view has settled. */
@@ -2183,10 +2578,11 @@
      met only with a save; a thing had (or taken away) waits for nothing. */
   function needsOf(key, own = all().own) {
     const { list, g } = all();
-    const m = list.find((x) => x.key === key);
-    if (!m || (g && m.got) || (own && m.lost)) return [];
+    const m = markBy(key);
+    if (!m || (g && m.got) || (own && m.lost) || m.absent === 'gone') return [];
     const out = [];
-    const has = (k) => !!k && list.some((x) => x.key === k);
+    // The way of somebody nowhere now is often their own place before, no mark of the Map's either.
+    const has = (k) => !!k && (byKey().has(k) || (!!m.absent && !!markBy(k)));
     const seen = new Set();
     const add = (n) => {
       const id = n.kind + '|' + lower(n.name);
@@ -2196,7 +2592,7 @@
     };
     // A wish, by its quest; to take (tpl) or done first. One by its WISHES index (a main objective checked by a flag has no quest).
     const wishNeed = (q, tpl) => { const i = wishOf(q);
-      add({ kind: 'wish', name: i >= 0 ? pick(CO.WISHES[i][4]) : pick(QU.CHAIN[q].name), icon: wishIcon(i), to: wishTo(q, list, g, own), tpl,
+      add({ kind: 'wish', q, name: i >= 0 ? pick(CO.WISHES[i][4]) : pick(QU.CHAIN[q].name), icon: wishIcon(i), to: wishTo(q, list, g, own), tpl,
         met: tpl ? (own && ((own.taken || []).includes(q) || (own.quests || []).includes(q))) : wishDone(g, q) }); };
     const wishNeedAt = (i) => { const q = questOf(i);
       if (q && QU.CHAIN[q]) wishNeed(q); else add({ kind: 'wish', name: pick(CO.WISHES[i][4]), icon: wishIcon(i), to: null, met: !!g && g.wishes.includes(i) }); };
@@ -2268,6 +2664,11 @@
       else if (o.freed) { const e = BOOK_KEY.get(o.freed); add({ kind: 'event', name: pick(e.name), tpl: 'mapNeedFree', icon: FACE(e.id), to: null }); }
       if (read) for (const n of out.slice(n0)) n.met = !!yes;
     }
+    // Somebody away while a wish is on (js/people.js here: Gilly, The Hidden Hunter): that wish done.
+    if (m.absent && m.person) {
+      const awayFor = (c) => (c[0] === 'not' && c[1][0] === 'all' && c[1][1][0] === 'accepted' ? [c[1][1][1]] : c[0] === 'all' ? c.slice(1).flatMap(awayFor) : []);
+      for (const q of awayFor(((m.person.here || {})[lower(m.scene)]) || [])) if ((own.taken || []).includes(q) && !wishDone(g, q)) wishNeed(q);
+    }
     if (m.water) App.reelNeeds(m, own).forEach((n) => add({ ...n, to: has(n.to) ? n.to : null }));
     // The wishes still open on the card: the ones each waits for (App.wishWaits; a Wishwall's own steps say them).
     const quests = [...new Set([...(m.quests || []), ...(m.quest ? [m.quest] : [])])].filter((q) => !wishDone(g, q));
@@ -2283,14 +2684,19 @@
       const offers = cat !== 'task' && cat !== 'boss' ? quests : [];
       const lists = [(RQ.AREAS || {})[area], (RQ.MARKS || {})[key] || (RQ.MARKS || {})[base] || (m.chk && (RQ.MARKS || {})[m.chk]), ...quests.map((q) => (RQ.WISHES || {})[q]),
         ...offers.map((q) => ((RQ.ASKS || {})[q] || []).map((r) => ({ ...r, tpl: 'mapNeedBring' })))];
+      // Of two Acts (the area's and the thing's own) only the later: Act 3 has Act 2 behind it.
+      const actOfReq = (r) => (r.kind === 'act' && !r.alt ? Number((/^ACT_(\d)/.exec((r.name || {}).key) || [])[1]) || 0 : 0);
+      const lastAct = Math.max(0, ...lists.flatMap((l) => (l || []).map(actOfReq)));
       lists.forEach((l, li) => (l || []).forEach((r) => {
+        if (actOfReq(r) && actOfReq(r) < lastAct) return;
         const name = r.name && typeof r.name === 'object' ? pick(r.name) : String(r.name || '');
         if (!name) return;
         const tos = String(r.to || '').split(',').filter(has);
         if (r.tpl && tos.includes(key)) return;
         // Nor a wish this game can't have: Liquid Lacquer waits for Queen's Egg, but not in Steel Soul (Liquid_Lacquer_(Wish).wiki).
         if (r.kind === 'wish' && CO.WISHES.some((w, i) => w[4].en === r.name.en && App.wishShut(questOf(i), own))) return;
-        add({ kind: r.kind || 'other', name, icon: reqIcon(r, tos[0] && list.find((x) => x.key === tos[0])), to: tos.length ? tos.join(',') : null, n: r.n, tpl: r.tpl,
+        const wi = r.kind === 'wish' ? CO.WISHES.findIndex((w) => w[4].en === r.name.en) : -1;
+        add({ kind: r.kind || 'other', q: wi >= 0 ? questOf(wi) : undefined, name, icon: reqIcon(r, tos[0] && list.find((x) => x.key === tos[0])), to: tos.length ? tos.join(',') : null, n: r.n, tpl: r.tpl,
           alt: r.alt || null, grp: r.alt ? 'rq' + li : null, met: !!own && !!own.needsRead && r.check != null && (own.needs || []).includes(r.check) });
       }));
     }
@@ -2455,7 +2861,7 @@
       card.needs = needsHtml(areaNeeds(id, own).filter(notBoat(card)), own);
       return cardShell(card);
     }
-    const m = list.find((x) => x.key === key);
+    const m = markBy(key);
     if (!m) return '';
     card.art = m.draw('', '', '', '');
     card.name = m.name;
@@ -2673,6 +3079,12 @@
       card.had = null;
       if (kind !== 'gaunt') card.acts = '';
     }
+    // Nowhere now: which of the two first (a phone's card may scroll its foot off), then what brings them (their Needs).
+    if (m.absent) {
+      card.steps = `<div class="mp-card-foot"><span class="mp-card-states">${state(stateWord(m, g))}</span></div>`;
+      if (m.absent === 'gone') { card.how = ''; card.note = ''; }
+      card.states = ''; card.acts = '';
+    }
     card.subs = card.subs.filter((x) => !said.has(x));
     card.needs = needsHtml(needsOf(key, own).filter((n) => !(n.kind === 'wish' && said.has(n.name)) && notBoat(card)(n)), own);
     // A water's, before what else bites in it: the lure is what you need there first.
@@ -2681,6 +3093,8 @@
     if (App.reelPrize) card.acts += App.reelPrize(key, own);
     const sc = App.reelScratch && App.reelScratch(key, own, state);
     if (sc) { card.states = sc.states; card.acts += sc.acts; }
+    // The way to it (step 6q): from Hornet, or from where you say you are.
+    if (!m.absent && canWay(m) && !(focusSet && focusSet.way && focusSet.way.key === key)) card.acts += ab(THREAD, t('mapWayGo'), t('mapWayTo', { name: m.name }), 'mapWay', key);
     return cardShell(card);
   }
   // What an area's card waits for: js/requires.js AREAS, when the build carries it.
@@ -2799,6 +3213,7 @@
     if (!v || e.target.closest('.mp-card-wrap')) return;
     if (moved) { moved = false; return; }
     const mk = e.target.closest('[data-mk]');
+    if (!mk && wayTap(e)) return;
     pick1(mk && mk.dataset.mk !== picked ? mk.dataset.mk : '');
   });
   document.addEventListener('keydown', (e) => {
@@ -2861,32 +3276,45 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const { m } = nodes(); if (m) { m._clutter = ''; applyView(); } });
 
   /* Typing in the search lists what matches under it, up to ten: the areas, then every thing the
-     map can show (whatever layer it's on; in a save, what's missing), each with its layer's name;
-     the caches and walls, nameless, aren't looked in. */
+     map can show, whatever layer it's on, each with its picture and its layer's name; the caches
+     and walls, nameless, aren't looked in. In a save, what's had, what the game took away and who's
+     nowhere now too, each saying which (issue #355; Albert's choice, 28-Dec-2026, design/03-redesign.md,
+     step 6s), after what's missing: the ten are never taken by what's done. In Free mode,
+     what's had only with "Show Completed", as on the Map. */
+  // A mark's state in a word, as its card says it: had, gone, or nowhere yet ('' with something left).
+  const HAD_WORD = { boss: 'mapBeaten', journal: 'mapBeaten', bellshrine: 'mapRung', giver: 'mapNothingLeft', wishwall: 'mapNothingLeft', gauntlet: 'mapDone', goal: 'mapDone', doing: 'mapDone', wspot: 'mapWishGranted' };
+  const stateOf = (m, g) => m.absent || (!g ? '' : m.got ? 'had' : m.lost ? 'gone' : '');
+  const stateWord = (m, g) => ({ '': '', yet: t('mapNotYet'), gone: t('mapLost'), had: t(HAD_WORD[m.layer] || 'pgGot') }[stateOf(m, g)]);
+  const FIND_RANK = { '': 0, yet: 1, had: 2, gone: 3 };
   function findables() {
     const { list, g, own } = all();
-    const out = AREA_NAMES().map((a) => ({ name: areaName(a.id), sub: t('mapArea'), key: 'area:' + a.id }));
+    const out = AREA_NAMES().map((a) => ({ name: areaName(a.id), sub: t('mapArea'), key: 'area:' + a.id, st: '', art: () => badge('maps', GLYPH.map) }));
     const seen = new Set();
-    for (const m of list) {
-      // What the map can show: in a save, only what's missing (whatever its layer or the filters), and what's had with "Show Completed".
-      if (FINE.has(m.layer) || m.layer === 'bench' || m.layer === 'beast' || m.layer === 'reelwater' || m.layer === 'reelspot' || (saveOnly(m.layer) && !own) || (closed(m, g) && !prefs.mapHad)) continue;
-      // One result per name, layer and area (Shakra's many spots in one area are one).
-      const area = areaName(R.areaOf(m.scene) || m.area);
-      const id = m.name + '|' + m.layer + '|' + area;
+    for (const m of [...list, ...absents()]) {
+      if (FINE.has(m.layer) || m.layer === 'bench' || m.layer === 'beast' || m.layer === 'reelwater' || m.layer === 'reelspot' || (saveOnly(m.layer) && !own)) continue;
+      // Not on the Map had (vanish), had in Free mode, nor somebody's second place on: their row goes to the first.
+      if (closed(m, g) && (m.vanish || (!own && !prefs.mapHad)) || m.nth > 0) continue;
+      // One result per name, layer, area and state (Shakra's many spots in one area are one).
+      const area = areaName(R.areaOf(m.scene) || m.area), st = own ? stateOf(m, g) : '';
+      const id = [m.name, m.layer, area, st].join('|');
       if (seen.has(id)) continue;
       seen.add(id);
-      out.push({ name: m.name, sub: LAYER.get(m.under || m.layer).name() + (area ? ' · ' + area : ''), key: m.key });
+      out.push({ name: m.name, sub: LAYER.get(m.under || m.layer).name() + (area ? ' · ' + area : ''), key: m.key, st, word: own ? stateWord(m, g) : '', art: () => m.draw('', '', '', '') });
     }
     return out;
   }
+  // The tick and the cross of a mark on the Map (HAD_TICK, LOST_CROSS), on a row's picture.
+  const FIND_SEAL = { had: `<svg class="fd-t" viewBox="-0.25 -0.25 0.5 0.5">${TICK_SHAPE}</svg>`,
+    gone: '<svg class="fd-t is-x" viewBox="-0.25 -0.25 0.5 0.5"><circle r="0.22"/><path d="M-0.07 -0.07 L0.07 0.07 M0.07 -0.07 L-0.07 0.07"/></svg>' };
   document.addEventListener('input', (e) => {
     const inp = e.target.closest && e.target.closest('[data-change="mapFind"]');
     if (!inp) return;
     const list = inp.closest('.mp-find').querySelector('.mp-found');
     const q = fold(inp.value.trim());
-    finds = q ? findables().filter((x) => fold(x.name).includes(q)).slice(0, 10) : [];
+    finds = q ? findables().filter((x) => fold(x.name).includes(q)).sort((a, b) => FIND_RANK[a.st] - FIND_RANK[b.st]).slice(0, 10) : [];
     list.hidden = !q;
-    list.innerHTML = finds.length ? finds.map((x, i) => `<li><button type="button" data-act="mapGo" data-value="${i}"><span${NT}>${esc(x.name)}</span><small${NT}>${esc(x.sub)}</small></button></li>`).join('')
+    list.innerHTML = finds.length ? finds.map((x, i) => `<li${x.st ? ` class="is-${x.st}"` : ''}><button type="button" data-act="mapGo" data-value="${i}"><span class="fd-pic" aria-hidden="true">${x.art()}${FIND_SEAL[x.st] || ''}</span>`
+      + `<span class="fd-w"><span${NT}>${esc(x.name)}</span><small>${x.word ? `<em>${esc(x.word)}</em> · ` : ''}<span${NT}>${esc(x.sub)}</span></small></span></button></li>`).join('')
       : `<li class="mp-found-none">${esc(t('mapFindNone'))}</li>`;
   });
 
@@ -2968,18 +3396,33 @@
       savePrefs();
       redraw();
     },
-    // A search result: its layer on, the view close on it, its card open.
+    // A search result: the Map on it alone, close, its card open; who isn't there yet, on the next place they come to, ‹ › through the rest.
     mapGo(node) {
       const x = finds[Number(node.dataset.value)];
       if (!x) return;
       const sec = App.screenOf('map'), list = sec && sec.querySelector('.mp-found');
       if (list) list.hidden = true;
       if (x.key.startsWith('area:')) { if (prefs.mapNames === false) { prefs.mapNames = true; savePrefs(); pending = x.key; render(); } else focusOn(x.key); return; }
-      App.mapShow(x.key);
+      const m = markBy(x.key);
+      const next = m && m.absent === 'yet' ? absents().filter((y) => y.name === m.name && y.layer === m.layer && y.person === m.person).map((y) => y.key) : [];
+      if (next.length > 1) focusMarks(next, m.name, '', true, true); else App.mapShow(x.key);
     },
     // Another screen's "on the map" button.
     mapShow(node) { App.mapShow(node.dataset.value); },
     mapFocusGroup(node) { focusGroup(node.dataset.value); },
+    // The way to a mark, from its card.
+    mapWay(node) {
+      const m = byKey().get(node.dataset.value);
+      if (!m || !canWay(m)) return;
+      App.track('way', { layer: m.layer, save: all().own ? 1 : 0 });
+      PT.ready(() => wayTo(m.key));
+    },
+    // The route to 100%: on, or off when it's on (the Map's thread button pressed again).
+    mapRoute(node) {
+      if (focusSet && focusSet.route && !focusSet.all && prefs.view === 'map') { actions.mapFocusOff(); return; }
+      App.track('route', { from: node.closest('.mp') ? 'map' : 'progress' });
+      routeOn();
+    },
     // The Ruined Tool's card: the places it's repaired in, as a focus (js/spots.js VARIANTS).
     mapShotSee(node) { const ks = node.dataset.value.split(','), m = all().list.find((x) => x.key === ks[0]); App.mapFocus(ks, m ? m.name : ''); },
     mapBeast(node) { App.mapBeast(node.dataset.value); },
@@ -2991,6 +3434,14 @@
       focusSet.i = focusSet.i < 0 ? (d > 0 ? 0 : n - 1) : (focusSet.i + d + n) % n;
       pending = focusSet.keys[focusSet.i];
       render();
+    },
+// A group's thread: its route drawn, or the marks alone again.
+    mapGroupWay() {
+      const f = focusSet;
+      if (!f || !f.all) return;
+      if (f.route) { const { keys, name } = f.route.group; focusMarks(keys, name); focusSet.all = true; render(); return; }
+      App.track('route', { from: 'group' });
+      PT.ready((ok) => { if (ok && focusSet === f) groupOn({ keys: f.keys, name: f.name }); });
     },
     mapFocusOff() { focusSet = null; arrive = null; pick1(''); render(); },
   });
@@ -3017,6 +3468,10 @@
     el.style.setProperty('--py', p.y + 'px');
     placeMark(el, at.k, at.ox, at.oy);
   }
-  App.mapApi = { LAYER, LAYERS, OWN_ONLY, layersOn, pointOf, toMap, nodes, focusOn, needsOf, pick: pick1, picked: () => picked, list: () => all().list, byKey, placed: () => placed,
-    view: () => vb, dirty: () => { cache = null; }, moveMark };
+  App.mapApi = { absents, LAYER, LAYERS, OWN_ONLY, layersOn, pointOf, toMap, nodes, focusOn, needsOf, pick: pick1, picked: () => picked, list: () => all().list, byKey, placed: () => placed, route: () => focusSet && focusSet.route,
+    view: () => vb, dirty: () => { cache = null; }, moveMark, bookOf: bookOfFoe,
+    // The view moved to a point at the zoom it has (js/app-run.js follows the run on a phone).
+    centre: (x, y) => { if (!vb) return; vb = { ...vb, x: x - vb.w / 2, y: y - vb.h / 2 }; applyView(); },
+    // The view on a box of the map, with room around it (the ways tool's audit, a room at a time).
+    frame: (x, y, w, h) => { if (!vb) return; const k = Math.max(w / vb.w, h / vb.h) * 1.5; vb = { x: x + w / 2 - vb.w * k / 2, y: y + h / 2 - vb.h * k / 2, w: vb.w * k, h: vb.h * k }; applyView(); } };
 })();
